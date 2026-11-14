@@ -131,7 +131,7 @@ Nothing in the loop is specific to software. It needs a reality that leaves trac
 - **Issues** for anything that is wrong or missing in the tool or the skill: a check that misreads, a flag that fires falsely, a command you expected.
 - **Discussions** for how the practice applies to your work, where it does not, what a reality-first loop would need in your field, and what you tried. Open one even if you have no code to show.
 
-Pull requests are welcome for the tool. Changes to the manifesto are discussed first; it is a signed text and its revisions are dated strikethroughs, not rewrites.
+Pull requests are welcome for the tool. Changes to the manifesto are discussed first; it is a signed text, and its revisions are dated and recorded in its Provenance section.
 
 ## Read further
 

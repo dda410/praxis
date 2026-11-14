@@ -438,10 +438,7 @@ and "everything" is meant literally, including the bulk of the visible,
 skilled labour. Surfacing, orienting, indexing, formatting,
 summarizing-for-orientation, scaffolding, drafting, and in software the
 writing of nearly every line of code: all of it is poiesis, valued by
-its output, delegable in full. +Partial delegation of the delegable
-layer is not caution; it is a babysitting tax that frees no one.+
-/(Struck 2026-08-30: true of delegation aimed at the output; not of
-delegable work retained to calibrate the judge — see fragility five.)/
+its output, delegable in full.
 
 What is kept is praxis: the choice of what to build, the judgment
 against reality, the reflection, the signature. Kept not because the
@@ -958,17 +955,16 @@ itself an ungoverned reinforcing loop.)
   every other representation is derived; and the agent-engineering
   world independently converging on that substrate for language-model
   agents — log as source of truth, state as disposable projection,
-  end-to-end lineage — with no equivalent of Principle II +anywhere in
-  sight+. /(Narrowed 2026-10-03: human nodes are now in sight in that
-  world, but none is this one —/
-  /the verifier of Gilda & Gilda (2026) is external to the generation
-  loop and explicitly need not stay human;/
-  /the industrial human-in-the-loop of 2026 allocates the human by the
-  stakes of the action;/
-  /and the non-delegability argued in the philosophy of technology
-  (Torrecilla-Pinero, 2026)/ /is ontological and scoped to
-  dignity-touching domains./ /None allocates by authorship with a
-  fence that moves.)/ The clearest external proof that the two
+  end-to-end lineage — with no equivalent of Principle II. Human
+  nodes are now in sight in that world, but none is this one —
+  the verifier of Gilda & Gilda (2026) is external to the generation
+  loop and explicitly need not stay human;
+  the industrial human-in-the-loop of 2026 allocates the human by the
+  stakes of the action;
+  and the non-delegability argued in the philosophy of technology
+  (Torrecilla-Pinero, 2026) is ontological and scoped to
+  dignity-touching domains. None allocates by authorship with a
+  fence that moves. The clearest external proof that the two
   principles are separable, and that the second is this practice's
   actual claim.
 - *James C. Scott* (/Seeing Like a State/, 1998) — the cautionary
@@ -1235,8 +1231,11 @@ supplied the Bainbridge entry, the rival capability-allocation policy
 (Mollick), the ADR and log-as-agent lineage, the first external
 evidence now logged under Falsifiability (Lee et al. 2025, Kosmyna et
 al. 2025, Green 2022), and the multi-signer scope limit. One sentence
-— the babysitting-tax claim — was corrected by dated strikethrough
-rather than rewritten, per the practice's own rule.
+was withdrawn from "Delegate by authorship, not difficulty": "Partial
+delegation of the delegable layer is not caution; it is a babysitting
+tax that frees no one." The claim is true of delegation aimed at the
+output; it is not true of delegable work retained to calibrate the
+judge (see fragility five).
 
 A revision of 2026-09-27 added the Clever Hans reading to fragility
 five and to the correction-rate measure, and a lineage entry, from
@@ -1249,14 +1248,24 @@ the judge's work passing as the machine's. A second reading of the
 source, before signing, moved the crossing test from the timing of
 the judge's contribution to its content.
 
-A revision of 2026-10-03 narrowed one lineage claim by dated
-strikethrough — that the log-as-substrate world had no equivalent of
-Principle II "anywhere in sight" — after a search found human nodes
-in that world, none allocated by authorship, and added the three
+A revision of 2026-10-03 narrowed one lineage claim. The entry on
+Kreps and Nakajima had said that the log-as-substrate world had "no
+equivalent of Principle II anywhere in sight". The words "anywhere in
+sight" were removed after a search found human nodes in that world,
+none allocated by authorship. The revision added the three
 sources that showed it: Torrecilla-Pinero (2026) under the judgment
 node, Gilda & Gilda (2026) and the human-in-the-loop-by-stakes
 pattern under the loyal opposition. The claim itself stood; its
 reach did not.
+
+A revision of 2026-11-14 moved these two corrections out of the body.
+Until then each stood where it was made, struck through, with a dated
+note beside it. The body now carries only the current text and this
+section carries its history. A sentence removed, or corrected so that
+its meaning changes, is quoted here in full with its date and the
+reason. A revision of structure or of style is described here in a
+few lines, and its detail is in the commits. Strikethrough stays the
+rule of the roadmap, where a struck item is itself a trace.
 
 Per the practice itself, this document is a derived view, not a source
 of truth. It is downstream of, and disposable relative to, the lived
@@ -1268,7 +1277,7 @@ deleted was never a practice; it was a doctrine wearing a document.
 This manifesto, the praxis skill that implements it and the praxis CLI
 are maintained together at https://github.com/dda410/praxis — the place
 for corrections, for discussion of where the practice applies and where
-it does not, and for the dated strikethroughs any revision leaves.
+it does not, and for the dated record any revision leaves.
 
 This text is licensed under the Creative Commons Attribution 4.0
 International licence (CC BY 4.0); the full licence is in the LICENSE
