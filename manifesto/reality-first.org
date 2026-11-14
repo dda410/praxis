@@ -31,16 +31,20 @@ how bounded the work is.
 
 Everything that follows introduces the concepts in that paragraph,
 grounds them, names where they are fragile, and states what would prove
-them wrong. The practice was not designed top-down; it was extracted
+them wrong. The practice was extracted
 from several working systems — a personal memory log kept across years,
 a data-science methodology, a compiler project, a bounded delivery
 against a brief agreed in writing with its recipient — that converged
 on the same design decisions independently. The manifesto distils
 that convergence, with its corrections applied rather than hidden.
 
+A skill and a command-line tool, both called praxis, implement the
+loop of this practice for one bounded delivery. They are maintained
+with this text at https://github.com/dda410/praxis.
+
 * The problem
 
-Three failures motivate the practice. Each is old; the third is new.
+Three failures motivate the practice. Two are old; the third is new.
 
 ** The articulation tax
 
@@ -49,14 +53,14 @@ The lab notebook decays into "we tried some stuff, it didn't work." The
 engineering log goes stale the week a deadline lands. The journal stops
 the day it becomes a chore. The cost of /articulating/ what happened —
 writing it down, keeping it organized, keeping it findable — competes
-with the work itself, and the work wins. The valuable practice is not
-done badly; it stops being done at all.
+with the work itself, and the work wins. The practice is abandoned
+before it is ever done badly.
 
 ** Map drift
 
 Every standing representation of work — the project plan, the backlog,
 the architecture document, the mental model — begins as a faithful
-account and then quietly stops being one. Reality moves; the map is
+account and then silently stops being one. Reality moves; the map is
 groomed instead of re-derived; eventually the map is defended /against/
 reality. A plan that has drifted is worse than no plan, because it
 still carries authority. Whole traditions of failure live here: the
@@ -71,7 +75,11 @@ can absorb the articulation tax almost entirely — and they can also,
 for the first time, plausibly absorb the /judgment/. The same machine
 that will happily maintain your log will happily write your
 reflections, propose your hypotheses, and make your decisions, fluently
-enough that the difference is invisible on the page. So the old
+enough that the difference is invisible on the page. Left to itself,
+an agent splits the work the wrong way round. It takes the engineering
+decisions without saying so, and it stops to ask only when it lacks
+the information or the permission to continue. The human gets the
+snags of execution, and the machine keeps the judgment. So the old
 question — "how do we keep records honest?" — acquires a new, sharper
 companion: /what, exactly, must not be delegated, and why?/
 
@@ -114,8 +122,8 @@ wins.
 
 This is how the sciences already handle theory-laden data — data
 outranks theory even though data is never raw — and it is honest in a
-way the slogan "reality wins" is not. The trace is not the territory
-either; it is simply the closest thing to it that can sit in a file.
+way the slogan "reality wins" is not. The trace is the closest thing
+to the territory that can sit in a file.
 
 Three commitments follow directly:
 
@@ -183,10 +191,9 @@ Each principle, taken alone, names something that already exists.
 - *The loop without the judgment node* is just cybernetics. A
   thermostat runs Principle I perfectly — re-contact reality, correct
   the representation — with no witness, no signature, no judgment. Most
-  control systems do. Nothing new there.
+  control systems do.
 - *The judgment without the loop* is just record-keeping. A signed
   affidavit is an answerable, authored account with no loop at all.
-  Nothing new there either.
 
 What is distinctive is the conjunction: a self-correcting loop between
 reality and a disposable representation, /in which the one node that is
@@ -222,7 +229,7 @@ moves with the machines.
 * The vocabulary
 
 The practice needs few terms, but it needs them exactly. Eight are
-load-bearing; everything else can be said in ordinary words.
+essential; everything else can be said in ordinary words.
 
 - *World-trace* :: the residue of /reality/: the commit, the signed
   contract, the test result, the meeting's actual outcome. The
@@ -286,7 +293,7 @@ action, which leaves new traces.
 
 The machine operates on every arc except the judgment: it distils, it
 recalls, it narrates. It does not judge. And the loop re-contacts
-reality on every pass — which is why the account cannot quietly drift
+reality on every pass — which is why the account cannot drift
 into elaborating its own prior plan.
 
 ** The systems reading: a balancing loop governing a reinforcing one
@@ -318,7 +325,7 @@ compounds. That compounding is the point of the practice — it is what
              setpoint = fidelity to reality
 #+end_src
 
-The load-bearing insight is pure systems theory: *a reinforcing loop
+The central insight is pure systems theory: *a reinforcing loop
 left ungoverned runs away.* Without the balancing loop, reach does not
 compound fidelity — it compounds /drift/: the account keeps growing,
 but grows away from reality, larger and less true. The practice is a
@@ -333,7 +340,7 @@ highest-leverage points:
 - *Re-derive from traces every session* is /shrinking the perception
   delay/. Delays in balancing loops cause overshoot and oscillation; a
   map that is not resampled for weeks accumulates error silently.
-- *Traces win over the map* is the anti-Goodhart rule: regulate against
+- *Traces win over the map* means: regulate against
   the least-derived account available, never against the
   representation you are fond of. Balancing loops fail precisely when
   they control against the believed state instead of the actual one.
@@ -355,9 +362,9 @@ Every element of the practice appears in that story: the phantom (an
 item whose provenance reached no world-trace), the perception delay
 (weeks without resampling), the corrective habit (verify the real state
 at session opening), and the append-only repair (strikethrough, never
-erasure). Drift is not hypothetical; it is the standing failure mode of
-every prescriptive document, and the only defence is the habit of
-re-deriving from traces.
+erasure). Drift is the standing failure mode of every prescriptive
+document, and the only defence is the habit of re-deriving from
+traces.
 
 ** What the law of requisite variety does and does not prove
 
@@ -431,6 +438,14 @@ one, and you can see afterwards exactly where it moved you. Ask for the
 case /against/ your registered position before asking for options. A
 prior you never wrote down is a prior the model writes for you.
 
+There is a second reason to write the prior down. A model makes every
+practitioner a supervisor from the first day, without the years of
+doing the work and being wrong about it that form a critic or an
+editor (fragility five). The registered prior and the case against it
+are that apprenticeship made explicit: in each session the
+practitioner commits to a judgment and then sees what reality did
+with it.
+
 ** Delegate by authorship, not difficulty
 
 Everything authorship-independent is handed to the machine eagerly —
@@ -452,18 +467,16 @@ The model invites a third use, distinct from both seats: the *oracle*.
 The two seats ask it to work on what you already command — you can
 judge the output, so delegation is safe by construction. The oracle
 use asks it what you do /not/ know, and there the danger is routinely
-misdiagnosed. It is not that asking is wrong, nor even that the model
-may be wrong. It is that an oracle's answer is a derived
-representation whose provenance reaches no world-trace — and the
+misdiagnosed: an oracle's answer is a derived representation whose
+provenance reaches no world-trace — and the
 moment you act on it unchecked, it becomes authoritative: a phantom at
 birth. Oracle use is the map-first inversion re-entering through the
 window — a non-answerable representation outranking reality — inside
 the very practice built to prevent it.
 
-The operative question is therefore never "is the model reliable
-here?" — that question has no honest answer at the moment you need
-one. The question is: /does this answer have a path to reality before
-I sign on it?/ Two zones follow:
+The question "is the model reliable here?" has no honest answer at
+the moment you need one. The operative question is: /does this answer
+have a path to reality before I sign on it?/ Two zones follow:
 
 - *Convertible.* You cannot judge the answer directly, but you can
   make it touch reality before signing: run the code, check that the
@@ -473,7 +486,7 @@ I sign on it?/ Two zones follow:
   taken on authority.
 - *Unclosable.* No affordable contact with reality stands between the
   answer and the action. The loop cannot close, and the model's
-  representation quietly takes the setpoint's place.
+  representation takes the setpoint's place.
 
 The rule in one line: *a model's answer is a signal, never a trace.*
 It may provoke intent like any other signal; it earns authority only
@@ -483,8 +496,8 @@ model's unverified claim, because X" — or not to act at all.
 
 * The artifact spectrum
 
-The practice does not prescribe one artifact. It prescribes a *dial*,
-set by two axes of the work.
+The artifact the practice prescribes is a *dial*, set by two axes of
+the work.
 
 ** Axis one: bounded ↔ open-ended
 
@@ -506,9 +519,9 @@ How delivery-bounded is the work?
 
 The artifact's /prescriptiveness/ slides along this axis; the loop and
 the judgment node are invariant across the whole range. A methodology
-is not better or worse in the abstract — it shines on the problem it
-was shaped to and dims when lifted out of it. Choose the artifact by
-the shape of the work, not by allegiance to a method.
+shines on the problem it was shaped to and dims when lifted out of
+it. Choose the artifact by the shape of the work, not by allegiance to
+a method.
 
 ** Axis two: well-modeled ↔ novel
 
@@ -526,7 +539,7 @@ signature. Where the domain model is poor, the work is novel, or the
 territory is still being charted, the map cannot have earned that
 authority, and reality-first is the only honest stance. Most knowledge
 work — research, design, writing, early engineering — lives at the
-novel end. But the practice should say plainly: the explorer redraws
+novel end. But the practice should also say: the explorer redraws
 the chart /because the coast is unknown/. Once a coast is charted to
 death, you follow the chart, and that too is fidelity to reality.
 
@@ -541,15 +554,15 @@ three properties:
   to do next. It is prescriptive only for as long as it stays honestly
   descriptive; the moment it decrees rather than reflects, drift has
   crept in.
-- *Emergent.* It is not authored top-down as a plan; it condenses out
-  of the accumulating traces and shifts as they shift.
+- *Emergent.* It condenses out of the accumulating traces and shifts
+  as they shift.
 - *Disposable.* It is a regenerable view: delete it and rebuild it from
   the traces. That deletability is the architectural guarantee that it
   never becomes the thing you are loyal to.
 
 Under delivery pressure the clean separation of "log upstream, map
 downstream" collapses into a single file carrying three strata at once,
-and this is correct, not a compromise:
+and this is correct:
 
 - an *append-only decision ledger* — each shipped item bound to its
   evidence (a commit hash, a date, a rationale), each scope decision
@@ -567,8 +580,7 @@ not "project" or "team" but /the unit with a single setpoint and a
 single signer/. Most projects are one deadline-shaped setpoint and get
 one roadmap. A sub-part earns its own roadmap only when it is itself a
 bounded sub-delivery with its own falsifiable end and its own owner; a
-mere phase of the same delivery is a section, not a new map. Where the
-horizon splits is where a new roadmap buds.
+mere phase of the same delivery is a section, not a new map.
 
 The placement rule: *roadmaps live next to the traces they are derived
 from* — in the project's own repository or workspace — never
@@ -581,7 +593,7 @@ from closed projects, and a /derived/ index of what is fresh, active,
 and dormant. The spine *references, never duplicates*: it finds the
 roadmaps; it does not keep them. When a project closes, its roadmap is
 disposable — distil the durable learnings up into the spine and let the
-map dissolve. The reach stays; the scaffolding goes.
+map dissolve.
 
 ** Evidence: one durable home for every trace
 
@@ -623,7 +635,7 @@ Recording it honestly is better provenance than pretending.
 Every artifact — a roadmap line, a todo, an idea, a decision — carries
 two links: a *down-link* to its origin (which world-trace or signal it
 came from) and an *up-link* to what it became (the intent or action it
-fed). The graph this closes is the drift-detector: an item whose
+fed). This graph detects drift: an item whose
 down-link never reaches a world-trace is a phantom, flagged for
 pruning; a backlog item whose originating signal has gone stale is a
 candidate for review-time retirement.
@@ -637,7 +649,7 @@ backlog that fires on its own is a map decreeing action — the exact
 inversion the practice exists to prevent. Intent is *formed at the
 confluence* of verified reality, surfaced signals, and consulted
 candidates; it is never /derived from/ any artifact. The moment a todo
-"generates" the next action, the comparator's job has been quietly
+"generates" the next action, the comparator's job has been
 handed to the map.
 
 * The daily practice
@@ -690,9 +702,14 @@ Two refinements:
   resamples reality; the comparator still forms every intent. What
   stays forbidden is any automation that /decides/ for you.
 
+With the machine carrying the mechanics, the practitioner's attention
+goes to the judging. The tiredness at the end of a session comes from
+having chosen, and the ledger that remains records what your own
+judgment contributed.
+
 * The five fragilities
 
-The practice is load-bearing but brittle in five places. Naming them is
+The practice can break in five places. Naming them is
 part of the practice; each has a countermeasure, and none has a
 guarantee.
 
@@ -709,27 +726,30 @@ guarantee.
    the line between "orienting you" and "making the call" narrows. The
    discipline is to have the model /narrate options without ranking
    them/ where the choice is the protected act, and to notice when
-   orientation has quietly become recommendation.
+   orientation has become recommendation.
 3. *Fluency papers over the cracks.* The practice depends on reality
    being allowed to overturn the framing — and a model that is too good
    at making the existing plan feel coherent will smooth exactly the
    contradictions that should send you back upstream. The model's
    fluency is itself a risk to the practice's empiricism. Countermeasure:
    the =contradict= move, run as a habit, plus the session-opening
-   re-derivation from traces — not cleverer maintenance.
+   re-derivation from traces.
 4. *The menu is the decision.* Whoever generates the option set steers
    the choice, even when the human formally decides. The fence protects
    the final pick but not the agenda — and agenda-setting is where much
    of the steering power lives. Countermeasure: the registered prior,
    written before the model speaks, and the standing request for the
    case /against/ it.
-5. *The comparator drifts, and nothing in the loop catches it.* The
-   loop as described recalibrates only the map: re-derive, diff,
-   correct. No arc recalibrates the judge — yet the judge's variety
-   comes from having done the work (Polanyi again: tacit knowledge is
-   acquired in the doing, not in the watching), and total delegation
-   of the doing silently switches off the feedback loop by which
-   judgment is maintained. This is fragility one with a structural
+5. *The comparator drifts, and the loop catches only half of it.* The
+   loop as described recalibrates the map: re-derive, diff,
+   correct. For the judge it does half the job. A prior written down
+   before the work, a choice signed, and a check that then passes or
+   fails tell the judge how often their expectations miss. That
+   calibrates prediction. Competence is a different stock: the judge's
+   variety comes from having done the work (Polanyi again: tacit
+   knowledge is acquired in the doing, not in the watching), and total
+   delegation of the doing silently switches off the feedback loop by
+   which it is maintained. This is fragility one with a structural
    cause — eroded competence — in place of a moral one, and it is
    undetectable by construction: rubber-stamped output looks identical
    to inspected output, and the correction rate is ambiguous at both
@@ -751,7 +771,7 @@ guarantee.
    contributed but what the contribution carried: the line runs
    between a prompt that specifies the problem and a prompt that
    injects its solution, whenever either is issued. What has crossed
-   is only what the machine added beyond what the prompts carried; a
+   the fence is only what the machine added beyond what the prompts carried; a
    spec so complete that the machine only formats it delegates the
    formatting and nothing more. An act has crossed only when the
    machine's output passes a sound check the judge did not author the
@@ -809,8 +829,7 @@ be the kind of map this practice refuses.
   institutional record is not encouraging: where inspection of machine
   output has been mandated at scale, it has mostly produced the ritual
   rather than the inspection (Green, 2022). Scaling the fence is an
-  open problem, stated here as a limit rather than smuggled in as a
-  feature; the transfer test comes first.
+  open problem, stated here as a limit; the transfer test comes first.
 
 The boundary in one line: /the practice applies exactly where the value
 of the output depends on someone being answerable for it over time,/
@@ -835,8 +854,7 @@ holds at scale and over time:
   wrong.
 - *Hand-groomed maps win at scale.* If maintained prescriptive maps
   systematically outperform regenerated views once regeneration is
-  cheap, the disposability commitment is mistaken rather than
-  principled.
+  cheap, the disposability commitment is mistaken.
 - *Inspection is ritual.* If practitioners who sign whatever the model
   emits show no loss in outcome quality, then "responsibility draws the
   line" describes a ceremony, not a mechanism.
@@ -869,7 +887,7 @@ its own measures:
 - *The transfer test*: whether the practice survives adoption by a
   second practitioner without its originator's coaching.
 
-And one limitation stated plainly, because the practice demands it: the
+And one limitation, stated because the practice demands it: the
 evidence base to date is a handful of projects by a single
 practitioner. Convergence across one person's projects is excellent
 /hypothesis generation/ and weak /confirmation/ — a stable personal
@@ -884,8 +902,8 @@ worker trusts the model, the less critical-thinking effort they
 report investing (Lee et al., CHI 2025); an EEG study of LLM-assisted
 essay writing finds accumulating "cognitive debt," with assisted
 writers unable to quote from their own essays and reporting impaired
-ownership of them (Kosmyna et al., 2025) — the marathon medal,
-measured. On the fence as ritual: the empirical record on mandated
+ownership of them (Kosmyna et al., 2025). On the fence as ritual: the
+empirical record on mandated
 human oversight of algorithms finds that people largely cannot
 perform it, and that policy requiring it mostly produces the ceremony
 (Green, 2022). None of this settles the falsifiers; all of it bears
@@ -929,7 +947,7 @@ itself an ungoverned reinforcing loop.)
   (the goal, the paradigm, the information flows).
 - *John Boyd* — the OODA loop (observe–orient–decide–act): the daily
   rhythm of this practice is a close cousin, independently derived in
-  the military register, with "orient" as the pivotal and most
+  the military register, with "orient" as the decisive and most
   misunderstood step. A practice-tradition confirmation that
   re-contacting reality faster than your representation decays is the
   whole game.
@@ -979,8 +997,7 @@ itself an ungoverned reinforcing loop.)
   wrong, some are useful": the pragmatist license for the disposable
   map, in one page.
 - *C. S. Peirce* — abduction: inference to the best explanation from
-  the traces. The logical form of what the comparator does; structural,
-  not decorative.
+  the traces. The logical form of what the comparator does.
 
 ** The judgment node: why one act stays human
 
@@ -1112,7 +1129,7 @@ itself an ungoverned reinforcing loop.)
   Kambhampati's shape. This practice moves the line between poiesis
   and praxis as machines improve, but pins the choice and the
   signature to answerability and to the value of the doing, which no
-  capability unlocks. Their evidence decay is a clock standing in for
+  capability transfers. Their evidence decay is a clock standing in for
   re-contact: a decision expires after a set time and is re-validated.
   Here a decision never expires by the calendar; it is overturned the
   moment a changed world-trace reaches it, because it is a derived
@@ -1128,8 +1145,8 @@ itself an ungoverned reinforcing loop.)
   it is the arrangement Green (2022) found produces the ritual: a
   checkpoint chosen by stakes invites a signature chosen by habit.
 
-What is genuinely new here is none of the elements — it is their
-convergence onto one substrate at one moment: legible digital traces
+What is new here is the convergence of the elements onto one
+substrate at one moment: legible digital traces
 that are simultaneously the practitioner's durable thinking, the
 machine's working context, and the work's authoritative state, made
 practicable by machines finally able to read, distil, and narrate
@@ -1147,7 +1164,7 @@ conduct done rightly, with doctrine downstream or absent.
 
 Run the practice through that lens. There is no authoritative doctrine
 to conform to — the map is explicitly disposable, refused as a source
-of truth; that is the anti-creed move. Authority lives in the doing and
+of truth. Authority lives in the doing and
 its residue: in traces (what was actually done) and in the repeated
 discipline (re-contact, re-derive, judge, sign). What makes an account
 genuine rather than counterfeit is not assent to a proposition but
@@ -1241,7 +1258,7 @@ A revision of 2026-09-27 added the Clever Hans reading to fragility
 five and to the correction-rate measure, and a lineage entry, from
 Subbarao Kambhampati's 2024 essay "Can Large Language Models Reason
 and Plan?" (Annals of the New York Academy of Sciences), which
-carries the argument the LLM-Modulo paper of the same year states in
+develops the argument the LLM-Modulo paper of the same year states in
 one clause: the manifesto had read the correction rate only at its low
 end, and so named the machine's work passing as the judge's but never
 the judge's work passing as the machine's. A second reading of the
@@ -1266,6 +1283,25 @@ its meaning changes, is quoted here in full with its date and the
 reason. A revision of structure or of style is described here in a
 few lines, and its detail is in the commits. Strikethrough stays the
 rule of the roadmap, where a struck item is itself a trace.
+
+A revision of 2026-11-14, the second of that day, changed content and
+style. It added the observation that an agent left to itself keeps the
+decisions and hands back the snags of execution ("The new
+temptation"), a second reason for the registered prior, the closing
+paragraph of "The daily practice", and the note on the skill and the
+tool at the end of the preamble. In fragility five it withdrew one
+sentence and changed the heading. The sentence was "No arc
+recalibrates the judge", under the heading "The comparator drifts, and
+nothing in the loop catches it." The claim was too strong: a prior
+written down, a signed choice and the result of a check do give the
+judge feedback, on how often their expectations miss. They calibrate
+prediction and leave competence where the fragility describes it. The
+same revision removed words and reworked constructions that readers
+have learned to recognise as the prose of language models, working
+from two lists collected beforehand; the detail is in the commit.
+
+This text and the praxis tool are produced with the assistance of a
+language model.
 
 Per the practice itself, this document is a derived view, not a source
 of truth. It is downstream of, and disposable relative to, the lived
