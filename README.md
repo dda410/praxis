@@ -12,9 +12,11 @@ You can use the tool without reading the manifesto. You will want to read the ma
 
 ## The problem it answers
 
+Left to itself, an agent splits the work the wrong way round. It takes the engineering decisions without saying so, and stops to ask you only when it lacks the information or the permission to continue. You get the snags of the doing, and it keeps the choosing.
+
 Plans drift from the work they describe. A roadmap written on Monday is a belief by Friday, and keeping it honest by hand costs so much articulation that most people stop. Language models make a second failure cheap: hand the whole thing over, plan and judgment together, and get back a tidy map of work that never touched reality.
 
-praxis takes the opposite bet. The machine does everything around the loop. It records, checks, re-derives, narrates. It never decides what to do next, never declares something done without evidence, and never edits history.
+praxis takes the opposite bet. The machine does everything around the loop. It records, checks, re-derives, narrates. It never decides what to do next, never declares something done without evidence, and never edits history. The choosing comes back to you. With the machine carrying the mechanics, the tiredness at the end of a session comes from having chosen, and the ledger that remains records what your own judgment contributed.
 
 ## Two principles
 
@@ -22,6 +24,11 @@ praxis takes the opposite bet. The machine does everything around the loop. It r
 2. **One node is non-delegable.** The person who signs the roadmap reads what the traces show, chooses, and answers for the choice. Everything else can be handed to a machine.
 
 Neither principle works alone. A map answerable to traces with nobody judging it is a dashboard. A judge with no traces is a planner guessing.
+
+In use, praxis stands on two pillars:
+
+- **A wide context tied to what can be checked.** The setpoint says what will be true. A `source` says where each action comes from. A `check` and its `evidence` say whether it happened. `praxis status` reads them all, so the picture you and the machine work from is anchored to causes and effects you can verify.
+- **Your judgment, written down and sharpened.** The prior, the case against it and the ledger turn a way of deciding that usually stays in your head into a trace you can read. Over time it shows where you were right and where the traces proved you wrong.
 
 ## How the loop runs
 
@@ -31,9 +38,18 @@ One file, `ROADMAP.org`, in the repository the work lives in.
 - **Actions**, each with a **source** (the trace it starts from), a **check** (a shell command that reads committed objects or captured files and exits 0 only when the trace exists), and, once done, **evidence** and a stamped **done** line.
 - A **ledger**: append-only, stamped entries. Your prior before you start an action, the case against it, what you decided and on what evidence, what the machine saw when a check failed.
 
+Beside the file sits a folder, `traces/`, for evidence that would otherwise vanish or live somewhere else: a test log, a mail, a page as it answered on a given day. Checks read it. An action with no check stays a `SIGNAL`: with no trace to read, nothing can mark it done.
+
 The command `praxis status` parses the file, runs every check, and prints what the traces support. An action you believe done but whose check fails is reverted to started. An action whose check passes is marked done with its evidence. A clause nobody imposed, an action no clause needs, a done that rests on something undone: each is flagged. The map is never trusted over the world.
 
 The Claude Code skill drives the same loop as a conversation: `init` asks for your prior before it looks at anything and gives the case against it; `orient` re-contacts reality and corrects the map; `act` takes one action from your intent to its gate; `decide` records a decision; `contradict` attacks your current reading with traces; `checkpoint` prints the decisions that still bind; `close` refuses unless every clause is met.
+
+The ledger is also what the machine works from. Before it acts on an action it reads the entries that name it and takes them as decisions already made, much as it would take the settings of a session.
+
+Two ledger phrases change how `act` runs:
+
+- `Stepwise:` lists steps you named. The machine does one, shows it, and waits for your word before the next.
+- `Chained act authorized:` records, ahead of time, an intent and a prior for each of several actions. The chain then runs them in order by itself and stops at the first failed check, reverted action, new violation or trace that contradicts the map.
 
 ## What praxis refuses to do
 
@@ -80,7 +96,7 @@ praxis checkpoint        # the decisions that still bind, grouped, never saved
 praxis stamp             # the stamp of this instant
 ```
 
-In Claude Code, from the same repository:
+In Claude Code, from the same repository. A roadmap starts with `/praxis init`; the [tutorial](docs/tutorial.md) walks one small delivery from an empty repository to a closed roadmap.
 
 ```
 /praxis init        # one bounded delivery: setpoint as clauses, actions seeded from existing traces
@@ -118,7 +134,7 @@ In Claude Code, from the same repository:
 - L2 [stamp] Case against the prior given: …. Signer: kept.
 ```
 
-A `SIGNAL` is an open question with no trace yet; it can never become `DONE`. A `SKIP` needs a ledger entry naming it. The full contract lives in the skill file and is what the CLI enforces.
+A `SIGNAL` is an open question with no trace yet; it can never become `DONE`. A `SKIP` needs a ledger entry naming it. The full contract is [`docs/praxis-spec.md`](docs/praxis-spec.md): it is what the CLI enforces, and where it and the skill disagree, the spec wins.
 
 ## Who this is for
 
@@ -131,12 +147,16 @@ Nothing in the loop is specific to software. It needs a reality that leaves trac
 - **Issues** for anything that is wrong or missing in the tool or the skill: a check that misreads, a flag that fires falsely, a command you expected.
 - **Discussions** for how the practice applies to your work, where it does not, what a reality-first loop would need in your field, and what you tried. Open one even if you have no code to show.
 
+If you try it, three things are the most useful to report: where you felt friction that gave nothing back; when `status` or `contradict` surprised you; where you were tempted to get round the fence, with a made-up prior or a check that cannot fail. They are what tells us whether the practice holds for a second person.
+
 Pull requests are welcome for the tool. Changes to the manifesto are discussed first; it is a signed text, and its revisions are dated and recorded in its Provenance section.
 
 ## Read further
 
 - The manifesto: `manifesto/reality-first.org`, also rendered as `manifesto/reality-first.pdf`. It is published at <https://dimitri.ai/reality-first/manifesto>, with a brief at <https://dimitri.ai/reality-first>.
-- The skill: `.claude/skills/praxis/SKILL.md`, the complete behaviour the CLI and the conversation follow.
+- The tutorial: [`docs/tutorial.md`](docs/tutorial.md), a first roadmap from empty to closed.
+- The contract: [`docs/praxis-spec.md`](docs/praxis-spec.md), the file format, the ledger's fixed phrases and the CLI.
+- The skill: `.claude/skills/praxis/SKILL.md`, how the conversation runs the loop.
 - `praxis --help` and `praxis <command> --help`.
 
 ## Status and limits
