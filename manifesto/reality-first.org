@@ -1611,9 +1611,10 @@ deleted was never a practice; it was a doctrine wearing a document.
 This manifesto, the praxis skill that implements it and the praxis CLI
 are maintained together at https://github.com/dda410/praxis — the place
 for corrections, for discussion of where the practice applies and where
-it does not, and for the dated record any revision leaves.
+it does not, and for the dated record any revision leaves. The current
+text is published at https://dimitri.ai/reality-first/manifesto.
 
 This text is licensed under the Creative Commons Attribution 4.0
-International licence (CC BY 4.0); the full licence is in the LICENSE
+International licence ([[https://creativecommons.org/licenses/by/4.0/][CC BY 4.0]]); the full licence is in the [[https://github.com/dda410/praxis/blob/main/manifesto/LICENSE][LICENSE]]
 file beside it. Share it, adapt it, build on it, with credit, marking
 what you changed, and without implying the author endorses the result.

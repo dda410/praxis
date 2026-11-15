@@ -135,7 +135,7 @@ Pull requests are welcome for the tool. Changes to the manifesto are discussed f
 
 ## Read further
 
-- The manifesto: `manifesto/reality-first.org`, also rendered as `manifesto/reality-first.pdf`.
+- The manifesto: `manifesto/reality-first.org`, also rendered as `manifesto/reality-first.pdf`. It is published at <https://dimitri.ai/reality-first/manifesto>, with a brief at <https://dimitri.ai/reality-first>.
 - The skill: `.claude/skills/praxis/SKILL.md`, the complete behaviour the CLI and the conversation follow.
 - `praxis --help` and `praxis <command> --help`.
 
