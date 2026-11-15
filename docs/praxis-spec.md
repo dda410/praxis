@@ -255,6 +255,20 @@ Closed: setpoint met. Evidence: <…>
   the `started:` line then copies them.
 - `Check seen failing on:` names the known-bad state on which the check
   was observed to fail: the seeded error in its cheapest form.
+- `Prior:` holds what the signer expects before the work: how they would
+  do it, and where they expect it to break. When the signer gives only
+  part of it, or none, the line says which part is missing; the entry is
+  still valid.
+- The entry that carries a check, when the check is written or rewritten,
+  says which unwritten assumption must hold for the check passing to
+  show its clause is met.
+- The distillate that follows `Closed:` is printed, never written in the
+  file. Beside findings and reversals it reports where `Prior:` and
+  `Tacit:` were confirmed or refuted by `reverted to STRT:`, a `gate
+  result:` other than `passed`, `Chain stopped` and `Correction to L<n>`.
+- The two questions (the prior, the unwritten assumption) are friction,
+  not a gate: the skill asks once, and an unanswered question is
+  recorded as unanswered in the entry while the loop goes on.
 
 ### Entry kinds
 
