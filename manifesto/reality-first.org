@@ -5,6 +5,9 @@
 #+STARTUP: showall
 
 * Preamble
+:PROPERTIES:
+:CUSTOM_ID: preamble
+:END:
 
 This is the manifesto of a working practice. It describes how to organize
 any work that /accumulates against a reality and must be answered for/ —
@@ -42,11 +45,126 @@ A skill and a command-line tool, both called praxis, implement the
 loop of this practice for one bounded delivery. They are maintained
 with this text at https://github.com/dda410/praxis.
 
+* How to read this text
+:PROPERTIES:
+:CUSTOM_ID: how-to-read
+:END:
+
+The sections can be read in any order. Each stands without the others:
+an idea that more than one section needs is stated in each, and a term
+used away from its definition links to [[#vocabulary][The vocabulary]].
+
+** By reader
+:PROPERTIES:
+:CUSTOM_ID: by-reader
+:END:
+
+- *To try the practice:* [[#extraction][The extraction]], then
+  [[#daily-practice][The daily practice]].
+- *To follow the argument:* [[#problem][The problem]] and
+  [[#two-principles][The two principles]]; then [[#loop][The loop]],
+  [[#division-of-labor][The division of labor]] and
+  [[#artifact-spectrum][The artifact spectrum]] for how it works.
+- *To attack it:* [[#fragilities][The five fragilities]],
+  [[#scope-limits][Scope limits]] and [[#falsifiability][Falsifiability]].
+- *To check its sources and its history:* [[#lineage][Lineage]] and
+  [[#provenance][Provenance of this manifesto]];
+  [[#genus-and-name][Genus and name]] for the term orthopraxy.
+
+** With a language model
+:PROPERTIES:
+:CUSTOM_ID: with-a-model
+:END:
+
+- Give the model the whole text of the manifesto.
+- Put the document before the question.
+- Ask the model to quote the passages its answer rests on and to name
+  their sections. Then read those passages.
+
+** Questions the text answers
+:PROPERTIES:
+:CUSTOM_ID: questions
+:END:
+
+- What must not be handed to a machine, and why?
+  [[#principle-2][Principle II]].
+- Why do traces outrank plans and summaries?
+  [[#principle-1][Principle I]].
+- What do the terms mean? [[#vocabulary][The vocabulary]].
+- What does a working session look like?
+  [[#daily-practice][The daily practice]].
+- How does the loop correct itself, and what is a phantom?
+  [[#systems-reading][The systems reading]] and
+  [[#phantom-caught][A phantom, caught]].
+- Must the judge always be human?
+  [[#neither-alone][Neither alone]] and
+  [[#requisite-variety][What the law of requisite variety does and does not prove]].
+- How do I use a model without letting it decide for me?
+  [[#two-seats][The two machine seats]] and
+  [[#registered-prior][The registered prior]].
+- May I ask a model what I do not know?
+  [[#oracle][The oracle, refused a seat]].
+- What document should a piece of work keep?
+  [[#artifact-spectrum][The artifact spectrum]] and
+  [[#live-emergent-document][The live emergent document]].
+- Where does the evidence for a decision live?
+  [[#evidence][Evidence]] and [[#provenance-graph][Provenance: the audit graph]].
+- Where can the practice break?
+  [[#fragilities][The five fragilities]].
+- Where does it not apply? [[#scope-limits][Scope limits]].
+- What would prove it wrong, and what evidence is there so far?
+  [[#falsifiability][Falsifiability]].
+- Why is it called a practice, and why reality-first?
+  [[#genus-and-name][Genus and name]].
+- Where do the ideas come from, and who disagrees?
+  [[#lineage][Lineage]] and [[#lineage-opposition][The loyal opposition]].
+- What has changed in the text since it was first signed?
+  [[#provenance][Provenance of this manifesto]].
+
+* The extraction
+:PROPERTIES:
+:CUSTOM_ID: extraction
+:END:
+
+This is the author's canonical summary of the practice. Any other
+summary of this text, made by a person or by a model, is measured
+against it.
+
+One passage to carry into any new project:
+
+#+begin_quote
+Build the work around plain-text, append-only traces that are
+simultaneously your durable thinking, the machine's working context,
+and the project's authoritative state. Treat every representation built
+on them as disposable: re-derived from the traces on every contact, and
+overruled by the traces wherever they disagree. Hand the machine every
+act whose value is independent of who performed it — surfacing,
+orienting, distilling, narrating, scaffolding, and the bulk of the
+visible labour — because that friction is what otherwise kills the
+practice. Keep exactly one node: the situated judgment that turns
+surfaced reality into a committed choice, registered before the machine
+speaks and signed after adversarial inspection. Hold the [[vocab-fence][fence]] as a
+norm and a policy, not a theorem: its location moves as machines
+improve; the direction of authority — reality over representation —
+does not. Set the artifact's prescriptiveness by the shape of the work:
+a live, fused, re-derived roadmap for bounded delivery; a pure
+append-only [[vocab-spine][spine]] for open-ended accumulation; an earned checklist
+where the domain is charted to death. And measure the practice by what
+it claims: faster resumption, fewer [[vocab-phantom][phantoms]], an account that can be
+defended years later by the one who signed it.
+#+end_quote
+
 * The problem
+:PROPERTIES:
+:CUSTOM_ID: problem
+:END:
 
 Three failures motivate the practice. Two are old; the third is new.
 
 ** The articulation tax
+:PROPERTIES:
+:CUSTOM_ID: articulation-tax
+:END:
 
 Faithful records of work die from friction, not from lack of conviction.
 The lab notebook decays into "we tried some stuff, it didn't work." The
@@ -57,6 +175,9 @@ with the work itself, and the work wins. The practice is abandoned
 before it is ever done badly.
 
 ** Map drift
+:PROPERTIES:
+:CUSTOM_ID: map-drift
+:END:
 
 Every standing representation of work — the project plan, the backlog,
 the architecture document, the mental model — begins as a faithful
@@ -69,6 +190,9 @@ the goal it was meant to measure, the backlog item nobody can trace to
 an actual requirement.
 
 ** The new temptation: wholesale delegation
+:PROPERTIES:
+:CUSTOM_ID: wholesale-delegation
+:END:
 
 Language models changed the economics of both failures at once. They
 can absorb the articulation tax almost entirely — and they can also,
@@ -86,6 +210,9 @@ companion: /what, exactly, must not be delegated, and why?/
 The reality-first practice is one answer to both questions together.
 
 * The two principles
+:PROPERTIES:
+:CUSTOM_ID: two-principles
+:END:
 
 The practice rests on two principles. They are independent — neither
 can be derived from the other — and the practice is their
@@ -94,6 +221,9 @@ alone collapses into something that already exists and does not need a
 manifesto.
 
 ** Principle I — the architecture: representations are answerable to traces
+:PROPERTIES:
+:CUSTOM_ID: principle-1
+:END:
 
 Picture someone charting an unknown coast from a small boat.
 
@@ -138,6 +268,9 @@ Three commitments follow directly:
   drift compounds in the gaps.
 
 ** Principle II — the allocation policy: one node is non-delegable
+:PROPERTIES:
+:CUSTOM_ID: principle-2
+:END:
 
 The second principle governs the division of labor between the human
 and the machine, and it draws the line in an unexpected place: not at
@@ -185,6 +318,9 @@ inspection, and a critical spirit, as you would review external work
 that goes out under your name.
 
 ** Neither alone: why the practice is the conjunction
+:PROPERTIES:
+:CUSTOM_ID: neither-alone
+:END:
 
 Each principle, taken alone, names something that already exists.
 
@@ -205,20 +341,20 @@ both directions:
   applies everywhere; the /practice/ applies exactly where the value of
   the output depends on someone being answerable for it over time.
   Where nothing must be answered for, run the thermostat — full
-  automation is correct, and this manifesto does not apply (see Scope
-  limits).
+  automation is correct, and this manifesto does not apply (see
+  [[#scope-limits][Scope limits]]).
 - *Principle I is what makes Principle II's node trustworthy.* The
   judgment literature is blunt about this: intuitive expert judgment is
   reliable only in environments that provide valid cues and fast,
   honest feedback (Kahneman & Klein, 2009). An unlooped judge drifts
   exactly like an unlooped map. The loop — re-contact, re-derive,
-  compare — is what /calibrates/ the human comparator. The judge needs
+  compare — is what /calibrates/ the human [[vocab-comparator][comparator]]. The judge needs
   the loop as much as the loop needs the judge.
 
 One more asymmetry, worth stating because it dates this document
 honestly: *Principle I is timeless; Principle II is era-dependent.* The
 direction of authority between map and territory does not move as
-machines improve. The /location of the fence/ does — work that was kept
+machines improve. The /location of the [[vocab-fence][fence]]/ does — work that was kept
 human in one capability regime becomes delegable in the next (writing
 code already crossed; proposing hypotheses may cross). Principle II is
 therefore not a fixed list of protected tasks but a *policy*: at any
@@ -227,43 +363,143 @@ keep the choice and the signature. The policy is stable; its extension
 moves with the machines.
 
 * The vocabulary
+:PROPERTIES:
+:CUSTOM_ID: vocabulary
+:END:
 
 The practice needs few terms, but it needs them exactly. Eight are
 essential; everything else can be said in ordinary words.
 
-- *World-trace* :: the residue of /reality/: the commit, the signed
+- *World-trace* <<vocab-world-trace>> :: the residue of /reality/: the commit, the signed
   contract, the test result, the meeting's actual outcome. The
   authoritative layer. World-traces have veto power over every derived
   representation, and a /changed/ world-trace is the one thing allowed
   to interrupt you and pull the framing upstream.
-- *Signal* :: an incoming stimulus that is not yet a trace of anything:
+- *Signal* <<vocab-signal>> :: an incoming stimulus that is not yet a trace of anything:
   an email arrives, an idea is floated, a thought occurs. A signal
   changes nothing until you form intent and act on it. Treating every
   signal as authoritative floods the judgment with noise.
-- *Work-trace* :: the residue of /your activity/: the conversation you
+- *Work-trace* <<vocab-work-trace>> :: the residue of /your activity/: the conversation you
   had, the decision you recorded, the dead end you explored. Provenance
   and lineage — narrative, not setpoint.
-- *Comparator* :: the human node of the loop: the one who holds the
+- *Comparator* <<vocab-comparator>> :: the human node of the loop: the one who holds the
   derived view against the traces, judges, chooses, and signs. The word
-  is borrowed from control theory, with one correction noted below.
-- *Setpoint* :: what the loop regulates toward. For the account itself:
+  is borrowed from control theory, with one correction [[#requisite-variety][noted below]].
+- *Setpoint* <<vocab-setpoint>> :: what the loop regulates toward. For the account itself:
   "the representation faithfully matches the traces." For bounded work:
   the deadline and the contract — which are themselves world-traces.
-- *Phantom* :: an item in a derived representation whose provenance
+- *Phantom* <<vocab-phantom>> :: an item in a derived representation whose provenance
   reaches no world-trace. A requirement nobody actually imposed, a
   belief with no residue behind it. Phantoms are the characteristic
-  failure of standing maps, and the provenance discipline below exists
+  failure of standing maps, and the [[#provenance-graph][provenance discipline below]] exists
   to make them visible: they are the nodes with no root.
-- *The spine* :: the one append-only narrative log of the practitioner
+- *The spine* <<vocab-spine>> :: the one append-only narrative log of the practitioner
   across all work — identity, durable learnings, accumulated judgment.
   Singular, map-less, and never rewritten.
-- *Derived view* (or /roadmap/) :: any disposable representation
+- *Derived view* (or /roadmap/) <<vocab-derived-view>> :: any disposable representation
   re-derived from traces: a project roadmap, a status summary, an
   index. Plural, local, and deletable by construction.
 
+The sections also use seven more terms. Each is developed in the
+section linked and has its one definition here.
+
+- *Fence* <<vocab-fence>> :: the line between what is handed to the
+  machine and what stays with the human: the choice and the signature.
+  Nothing technical enforces it, so it is held as a norm, and its
+  location moves as machines improve
+  ([[#neither-alone][Neither alone]], [[#fragility-1][fragility one]]).
+- *Registered prior* <<vocab-registered-prior>> :: the practitioner's
+  own position, written down before the model is invoked: what they
+  believe, what they expect, what they would do absent advice
+  ([[#registered-prior][The registered prior]]).
+- *Reach* <<vocab-reach>> :: the span of reality a single practitioner
+  can faithfully account for, across time and across parallel threads
+  ([[#systems-reading][The systems reading]]).
+- *Checkpoint* <<vocab-checkpoint>> :: a document distilled from the
+  traces, a crystallisation in place of a chronological record,
+  written for two readers: the human resuming the work and the model
+  that needs the whole picture as context ([[#loop-shape][The shape]]).
+- *Interlocutor* <<vocab-interlocutor>> :: the machine's first seat, on
+  the forming of the decision: it widens the view, narrows it, then
+  attacks the assumptions. Also called the stimulator, because the
+  thinking stays in the human's head
+  ([[#two-seats][The two machine seats]]).
+- *Chronicler* <<vocab-chronicler>> :: the machine's second seat, on
+  the recording of the work: it makes dense traces legible and
+  re-renders the derived views. The human signs the chronicle
+  ([[#two-seats][The two machine seats]]).
+- *Oracle* <<vocab-oracle>> :: the use of a model to learn what you do
+  not know and cannot judge directly. It is given no seat: the answer
+  is a signal, never a trace, until it has touched reality
+  ([[#oracle][The oracle, refused a seat]]).
+
+* The daily practice
+:PROPERTIES:
+:CUSTOM_ID: daily-practice
+:END:
+
+A session is a cognitive block, not a day. Inside it you walk the loop
+once; the two human bookends are the non-delegable node.
+
+1. *Orient — re-contact reality first.* Before trusting any document,
+   resample the world: the log, the files, the test counts, what the
+   contract actually says. Diff that against the roadmap; where they
+   disagree, the traces win. This is the [[#systems-reading][balancing correction]] firing at
+   session start — minimizing the [[#systems-reading][perception delay]], the single
+   highest-value habit in the practice.
+2. *Surface — by situation, not everything.* Pull into view only what
+   this moment cues: this project, fresh threads, the relevant horizon.
+3. *Form intent — the comparator, with the [[vocab-interlocutor][stimulator]].* Write your
+   [[vocab-registered-prior][registered prior]]. Then let the model widen, narrow, and attack it.
+   Then /you/ commit to a choice, sign it, and record its provenance —
+   which world-traces it regulates against, which signals and
+   candidates it consulted, which grounds are tacit.
+4. *Act — the only writer.* Do the work; hand the machine every
+   authorship-independent piece. Action leaves traces. Nothing enters
+   the system's state except through action.
+5. *Chronicle — the machine distils.* It compresses the session's dense
+   traces into legible narrative and re-renders the derived views. You
+   sign the chronicle.
+6. *Reflect — the comparator again.* Intent versus outcome, plus
+   residue: what did this session leave behind that matters beyond it?
+   Append to the spine; promote durable learnings out of the disposable
+   map.
+
+Rhythm: *orient → surface → intent → act → chronicle → reflect.* The
+friction in the middle belongs to the machine; the two ends — choosing
+and witnessing — are yours.
+
+Two refinements:
+
+- *The =contradict= move.* A standing use of the model whose only job
+  is to surface /what contradicts the current framing/ — never to
+  maintain or polish it. This is the deliberate countermeasure to the
+  model's own fluency ([[#fragility-3][fragility three]], below): an agent pointed at the
+  cracks, because the default direction of a helpful model is to paper
+  them over. The verdict on a surfaced contradiction stays with the
+  comparator — it is structurally safer to delegate /finding/ a
+  contradiction than to delegate /judging it resolved/.
+- *Cadenced re-contact is legitimate for bounded work.* The purist "the
+  human triggers everything" is right for the open-ended spine. But a
+  deadline is itself a world-trace, and a scheduled re-orient is not
+  ambient ingestion — it is shrinking the perception delay. The cadence
+  resamples reality; the comparator still forms every intent. What
+  stays forbidden is any automation that /decides/ for you.
+
+With the machine carrying the mechanics, the practitioner's attention
+goes to the judging. The tiredness at the end of a session comes from
+having chosen, and the ledger that remains records what your own
+judgment contributed.
+
 * The loop
+:PROPERTIES:
+:CUSTOM_ID: loop
+:END:
 
 ** The shape
+:PROPERTIES:
+:CUSTOM_ID: loop-shape
+:END:
 
 #+begin_src
    action  ─────────────▶  traces  (contact with reality)
@@ -297,6 +533,9 @@ reality on every pass — which is why the account cannot drift
 into elaborating its own prior plan.
 
 ** The systems reading: a balancing loop governing a reinforcing one
+:PROPERTIES:
+:CUSTOM_ID: systems-reading
+:END:
 
 In systems-dynamics vocabulary (Meadows), the practice is two coupled
 loops, and the whole design is in the coupling.
@@ -346,6 +585,9 @@ highest-leverage points:
   they control against the believed state instead of the actual one.
 
 ** A phantom, caught: the loop working once
+:PROPERTIES:
+:CUSTOM_ID: phantom-caught
+:END:
 
 One real incident shows the whole mechanism. A bounded delivery
 against an agreed brief carried a deliverable — a separate dossier of
@@ -367,6 +609,9 @@ document, and the only defence is the habit of re-deriving from
 traces.
 
 ** What the law of requisite variety does and does not prove
+:PROPERTIES:
+:CUSTOM_ID: requisite-variety
+:END:
 
 It is tempting to ground the human node in Ashby's law of requisite
 variety — a regulator can control a system only if it commands at least
@@ -389,8 +634,14 @@ between capability regimes while the architecture of Principle I does
 not.
 
 * The division of labor
+:PROPERTIES:
+:CUSTOM_ID: division-of-labor
+:END:
 
 ** The two machine seats
+:PROPERTIES:
+:CUSTOM_ID: two-seats
+:END:
 
 The machine sits in two distinct seats, on either side of the human
 node.
@@ -421,6 +672,9 @@ re-derivation. The choice brackets the front; the sign-off brackets the
 end.
 
 ** The registered prior
+:PROPERTIES:
+:CUSTOM_ID: registered-prior
+:END:
 
 The interlocutor seat carries a danger the early versions of this
 practice underestimated: *the menu is the decision.* Decades of
@@ -441,12 +695,15 @@ prior you never wrote down is a prior the model writes for you.
 There is a second reason to write the prior down. A model makes every
 practitioner a supervisor from the first day, without the years of
 doing the work and being wrong about it that form a critic or an
-editor (fragility five). The registered prior and the case against it
+editor ([[#fragility-5][fragility five]]). The registered prior and the case against it
 are that apprenticeship made explicit: in each session the
 practitioner commits to a judgment and then sees what reality did
 with it.
 
 ** Delegate by authorship, not difficulty
+:PROPERTIES:
+:CUSTOM_ID: delegate-by-authorship
+:END:
 
 Everything authorship-independent is handed to the machine eagerly —
 and "everything" is meant literally, including the bulk of the visible,
@@ -462,6 +719,9 @@ can — but because a convincing version produced by a non-witness is
 worth nothing. The account derives its value from who answers for it.
 
 ** The oracle, refused a seat
+:PROPERTIES:
+:CUSTOM_ID: oracle
+:END:
 
 The model invites a third use, distinct from both seats: the *oracle*.
 The two seats ask it to work on what you already command — you can
@@ -495,17 +755,23 @@ honest moves are to record the ground as what it is — "acting on the
 model's unverified claim, because X" — or not to act at all.
 
 * The artifact spectrum
+:PROPERTIES:
+:CUSTOM_ID: artifact-spectrum
+:END:
 
 The artifact the practice prescribes is a *dial*, set by two axes of
 the work.
 
 ** Axis one: bounded ↔ open-ended
+:PROPERTIES:
+:CUSTOM_ID: axis-one
+:END:
 
 How delivery-bounded is the work?
 
 - *Bounded delivery* — a defined end-state, a deadline, phases,
   something to sign. Here the right artifact is the *live emergent
-  document* (below): a roadmap that is descriptive and prescriptive at
+  document* ([[#live-emergent-document][below]]): a roadmap that is descriptive and prescriptive at
   once, re-derived from the traces, driving toward an end.
 - *Open-ended accumulation* — no end-state, no deliverable; identity
   and judgment forming across years. Here a standing prescriptive map
@@ -524,6 +790,9 @@ it. Choose the artifact by the shape of the work, not by allegiance to
 a method.
 
 ** Axis two: well-modeled ↔ novel
+:PROPERTIES:
+:CUSTOM_ID: axis-two
+:END:
 
 There is an honest counter-tradition this practice must answer rather
 than ignore: in some regimes, /plan-primacy wins/. Aviation checklists,
@@ -544,6 +813,9 @@ the chart /because the coast is unknown/. Once a coast is charted to
 death, you follow the chart, and that too is fidelity to reality.
 
 ** The live emergent document
+:PROPERTIES:
+:CUSTOM_ID: live-emergent-document
+:END:
 
 For bounded work, the central artifact is a single living roadmap with
 three properties:
@@ -574,6 +846,9 @@ and this is correct:
   current state, the "remains to be done."
 
 ** Roadmaps are plural and local; the spine is singular and map-less
+:PROPERTIES:
+:CUSTOM_ID: roadmaps-and-spine
+:END:
 
 The granularity rule: *one balancing loop → one roadmap.* The unit is
 not "project" or "team" but /the unit with a single setpoint and a
@@ -596,6 +871,9 @@ disposable — distil the durable learnings up into the spine and let the
 map dissolve.
 
 ** Evidence: one durable home for every trace
+:PROPERTIES:
+:CUSTOM_ID: evidence
+:END:
 
 Every world-trace a decision rests on needs /one authoritative,
 re-contactable home/, so the derived views can be checked against it.
@@ -631,6 +909,9 @@ node is un-auditable by design, because it /is/ the witnessing act.
 Recording it honestly is better provenance than pretending.
 
 ** Provenance: the audit graph
+:PROPERTIES:
+:CUSTOM_ID: provenance-graph
+:END:
 
 Every artifact — a roadmap line, a todo, an idea, a decision — carries
 two links: a *down-link* to its origin (which world-trace or signal it
@@ -652,154 +933,152 @@ candidates; it is never /derived from/ any artifact. The moment a todo
 "generates" the next action, the comparator's job has been
 handed to the map.
 
-* The daily practice
-
-A session is a cognitive block, not a day. Inside it you walk the loop
-once; the two human bookends are the non-delegable node.
-
-1. *Orient — re-contact reality first.* Before trusting any document,
-   resample the world: the log, the files, the test counts, what the
-   contract actually says. Diff that against the roadmap; where they
-   disagree, the traces win. This is the balancing correction firing at
-   session start — minimizing the perception delay, the single
-   highest-value habit in the practice.
-2. *Surface — by situation, not everything.* Pull into view only what
-   this moment cues: this project, fresh threads, the relevant horizon.
-3. *Form intent — the comparator, with the stimulator.* Write your
-   registered prior. Then let the model widen, narrow, and attack it.
-   Then /you/ commit to a choice, sign it, and record its provenance —
-   which world-traces it regulates against, which signals and
-   candidates it consulted, which grounds are tacit.
-4. *Act — the only writer.* Do the work; hand the machine every
-   authorship-independent piece. Action leaves traces. Nothing enters
-   the system's state except through action.
-5. *Chronicle — the machine distils.* It compresses the session's dense
-   traces into legible narrative and re-renders the derived views. You
-   sign the chronicle.
-6. *Reflect — the comparator again.* Intent versus outcome, plus
-   residue: what did this session leave behind that matters beyond it?
-   Append to the spine; promote durable learnings out of the disposable
-   map.
-
-Rhythm: *orient → surface → intent → act → chronicle → reflect.* The
-friction in the middle belongs to the machine; the two ends — choosing
-and witnessing — are yours.
-
-Two refinements:
-
-- *The =contradict= move.* A standing use of the model whose only job
-  is to surface /what contradicts the current framing/ — never to
-  maintain or polish it. This is the deliberate countermeasure to the
-  model's own fluency (fragility three, below): an agent pointed at the
-  cracks, because the default direction of a helpful model is to paper
-  them over. The verdict on a surfaced contradiction stays with the
-  comparator — it is structurally safer to delegate /finding/ a
-  contradiction than to delegate /judging it resolved/.
-- *Cadenced re-contact is legitimate for bounded work.* The purist "the
-  human triggers everything" is right for the open-ended spine. But a
-  deadline is itself a world-trace, and a scheduled re-orient is not
-  ambient ingestion — it is shrinking the perception delay. The cadence
-  resamples reality; the comparator still forms every intent. What
-  stays forbidden is any automation that /decides/ for you.
-
-With the machine carrying the mechanics, the practitioner's attention
-goes to the judging. The tiredness at the end of a session comes from
-having chosen, and the ledger that remains records what your own
-judgment contributed.
-
 * The five fragilities
+:PROPERTIES:
+:CUSTOM_ID: fragilities
+:END:
 
 The practice can break in five places. Naming them is
 part of the practice; each has a countermeasure, and none has a
 guarantee.
 
-1. *The fence is a norm, not a mechanism.* Nothing technically stops
-   you from rubber-stamping a machine-drafted reflection or accepting
-   "the data suggests X" as your judgment. The moment you do, the
-   artifact silently stops being yours while looking identical. There
-   is no runtime check — only discipline, and the adversarial
-   inspection that signing demands. As models grow more persuasive, the
-   gradient across the fence steepens. The failure is invisible and
-   self-inflicted.
-2. *Some fences are thin.* Where the machine is plausibly capable of
-   the protected act — proposing the hypothesis, ranking the options —
-   the line between "orienting you" and "making the call" narrows. The
-   discipline is to have the model /narrate options without ranking
-   them/ where the choice is the protected act, and to notice when
-   orientation has become recommendation.
-3. *Fluency papers over the cracks.* The practice depends on reality
-   being allowed to overturn the framing — and a model that is too good
-   at making the existing plan feel coherent will smooth exactly the
-   contradictions that should send you back upstream. The model's
-   fluency is itself a risk to the practice's empiricism. Countermeasure:
-   the =contradict= move, run as a habit, plus the session-opening
-   re-derivation from traces.
-4. *The menu is the decision.* Whoever generates the option set steers
-   the choice, even when the human formally decides. The fence protects
-   the final pick but not the agenda — and agenda-setting is where much
-   of the steering power lives. Countermeasure: the registered prior,
-   written before the model speaks, and the standing request for the
-   case /against/ it.
-5. *The comparator drifts, and the loop catches only half of it.* The
-   loop as described recalibrates the map: re-derive, diff,
-   correct. For the judge it does half the job. A prior written down
-   before the work, a choice signed, and a check that then passes or
-   fails tell the judge how often their expectations miss. That
-   calibrates prediction. Competence is a different stock: the judge's
-   variety comes from having done the work (Polanyi again: tacit
-   knowledge is acquired in the doing, not in the watching), and total
-   delegation of the doing silently switches off the feedback loop by
-   which it is maintained. This is fragility one with a structural
-   cause — eroded competence — in place of a moral one, and it is
-   undetectable by construction: rubber-stamped output looks identical
-   to inspected output, and the correction rate is ambiguous at both
-   ends. A falling rate is ambiguous between "the machine improved"
-   and "I stopped seeing." A high rate on a task recorded as delegated
-   is ambiguous between "the machine is failing" and "I am doing the
-   work through it and crediting it" — the Clever Hans effect, as
-   Kambhampati (2024) observes of human-in-the-loop prompting: the
-   horse that appeared to count while reading its handler, and the
-   handler steering "even if they didn't set out to do so
-   deliberately." The effect is defined by being unnoticed, so a
-   tracked rate catches only its visible half; a back-prompt, a
-   reworded ask, an "are you sure about step three?" is a correction
-   round and is chronicled as one. The first ambiguity misattributes
-   the machine's work to the judge; the second misattributes the
-   judge's work to the machine, and it corrupts the evidence Principle
-   II moves on — the fence is moved outward on the experience that the
-   machine now does the work. The test is not when the judge
-   contributed but what the contribution carried: the line runs
-   between a prompt that specifies the problem and a prompt that
-   injects its solution, whenever either is issued. What has crossed
-   the fence is only what the machine added beyond what the prompts carried; a
-   spec so complete that the machine only formats it delegates the
-   formatting and nothing more. An act has crossed only when the
-   machine's output passes a sound check the judge did not author the
-   answer to, and the chronicle records what the prompts carried, not
-   the word "delegated." (Kambhampati's closing point, that the
-   arrangement becomes questionable when the human cannot verify the
-   answer, is the unclosable zone of the oracle rule.) The better
-   the delegation, the less informative the experience of supervising
-   it (Bainbridge's irony of automation). The serious counterargument
-   — the critic does not paint, the editor does not write novels —
-   cuts the other way on inspection: those evaluators were formed by
-   decades of feedback loops aimed at evaluation itself, with
-   consequences for being wrong. Judgment is a stock maintained only
-   by its own loop. Countermeasure: a /second balancing loop, pointed
-   at the judge/ — deliberate re-contact with the delegated layer
-   (periodically do by hand what you normally delegate, not for the
-   output but to resample your own competence: the inward analogue of
-   the session-opening re-derivation); seeded errors, the blind
-   proficiency test (deliberately defective output placed among the
-   genuine, to measure whether detection still fires); and a tracked
-   correction rate whose decline is treated as a signal to
-   disambiguate, never as a success, and whose height is treated as a
-   signal that the task has not crossed, never as delegation. The
-   practice began by naming two
-   things that decay — the map and the account. There is a third: the
-   comparator. Each needs its own corrective loop.
+** Fragility one: The fence is a norm, not a mechanism
+:PROPERTIES:
+:CUSTOM_ID: fragility-1
+:END:
+
+Nothing technically stops you from rubber-stamping a machine-drafted
+reflection or accepting "the data suggests X" as your judgment. The
+moment you do, the artifact silently stops being yours while looking
+identical. There is no runtime check — only discipline, and the
+adversarial inspection that signing demands. As models grow more
+persuasive, the gradient across the fence steepens. The failure is
+invisible and self-inflicted.
+
+** Fragility two: Some fences are thin
+:PROPERTIES:
+:CUSTOM_ID: fragility-2
+:END:
+
+Where the machine is plausibly capable of the protected act — proposing
+the hypothesis, ranking the options — the line between "orienting you"
+and "making the call" narrows. The discipline is to have the model
+/narrate options without ranking them/ where the choice is the protected
+act, and to notice when orientation has become recommendation.
+
+** Fragility three: Fluency papers over the cracks
+:PROPERTIES:
+:CUSTOM_ID: fragility-3
+:END:
+
+The practice depends on reality being allowed to overturn the framing —
+and a model that is too good at making the existing plan feel coherent
+will smooth exactly the contradictions that should send you back
+upstream. The model's fluency is itself a risk to the practice's
+empiricism. Countermeasure: the =contradict= move, run as a habit, plus
+the session-opening re-derivation from traces.
+
+** Fragility four: The menu is the decision
+:PROPERTIES:
+:CUSTOM_ID: fragility-4
+:END:
+
+Whoever generates the option set steers the choice, even when the human
+formally decides. The fence protects the final pick but not the agenda —
+and agenda-setting is where much of the steering power lives.
+Countermeasure: the registered prior, written before the model speaks,
+and the standing request for the case /against/ it.
+
+** Fragility five: The comparator drifts, and the loop catches only half of it
+:PROPERTIES:
+:CUSTOM_ID: fragility-5
+:END:
+
+*** What the loop catches and what it misses
+:PROPERTIES:
+:CUSTOM_ID: fragility-5-loop
+:END:
+
+The loop as described recalibrates the map: re-derive, diff, correct.
+For the judge it does half the job. A prior written down before the
+work, a choice signed, and a check that then passes or fails tell the
+judge how often their expectations miss. That calibrates prediction.
+Competence is a different stock: the judge's variety comes from having
+done the work (Polanyi again: tacit knowledge is acquired in the doing,
+not in the watching), and total delegation of the doing silently
+switches off the feedback loop by which it is maintained.
+
+*** Why it cannot be seen
+:PROPERTIES:
+:CUSTOM_ID: fragility-5-unseen
+:END:
+
+This is [[#fragility-1][fragility one]] with a structural cause — eroded
+competence — in place of a moral one, and it is undetectable by
+construction: rubber-stamped output looks identical to inspected output,
+and the correction rate is ambiguous at both ends. A falling rate is
+ambiguous between "the machine improved" and "I stopped seeing."
+
+*** The Clever Hans reading
+:PROPERTIES:
+:CUSTOM_ID: fragility-5-clever-hans
+:END:
+
+A high rate on a task recorded as delegated is ambiguous between "the
+machine is failing" and "I am doing the work through it and crediting
+it" — the Clever Hans effect, as Kambhampati (2024) observes of
+human-in-the-loop prompting: the horse that appeared to count while
+reading its handler, and the handler steering "even if they didn't set
+out to do so deliberately." The effect is defined by being unnoticed, so
+a tracked rate catches only its visible half; a back-prompt, a reworded
+ask, an "are you sure about step three?" is a correction round and is
+chronicled as one. The first ambiguity misattributes the machine's work
+to the judge; the second misattributes the judge's work to the machine,
+and it corrupts the evidence Principle II moves on — the fence is moved
+outward on the experience that the machine now does the work. The test
+is not when the judge contributed but what the contribution carried: the
+line runs between a prompt that specifies the problem and a prompt that
+injects its solution, whenever either is issued. What has crossed the
+fence is only what the machine added beyond what the prompts carried; a
+spec so complete that the machine only formats it delegates the
+formatting and nothing more. An act has crossed only when the machine's
+output passes a sound check the judge did not author the answer to, and
+the chronicle records what the prompts carried, not the word
+"delegated." (Kambhampati's closing point, that the arrangement becomes
+questionable when the human cannot verify the answer, is the unclosable
+zone of [[#oracle][the oracle rule]].) The better the delegation, the
+less informative the experience of supervising it (Bainbridge's irony of
+automation).
+
+*** The counterargument and the countermeasure
+:PROPERTIES:
+:CUSTOM_ID: fragility-5-countermeasure
+:END:
+
+The serious counterargument — the critic does not paint, the editor does
+not write novels — cuts the other way on inspection: those evaluators
+were formed by decades of feedback loops aimed at evaluation itself,
+with consequences for being wrong. Judgment is a stock maintained only
+by its own loop.
+
+Countermeasure: a /second balancing loop, pointed at the judge/ —
+deliberate re-contact with the delegated layer (periodically do by hand
+what you normally delegate, not for the output but to resample your own
+competence: the inward analogue of the session-opening re-derivation);
+seeded errors, the blind proficiency test (deliberately defective output
+placed among the genuine, to measure whether detection still fires); and
+a tracked correction rate whose decline is treated as a signal to
+disambiguate, never as a success, and whose height is treated as a
+signal that the task has not crossed, never as delegation.
+
+The practice began by naming two things that decay — the map and the
+account. There is a third: the comparator. Each needs its own corrective
+loop.
 
 * Scope limits
+:PROPERTIES:
+:CUSTOM_ID: scope-limits
+:END:
 
 The practice is strong but not universal. It holds where work
 /accumulates/ against a reality and someone must /answer/ for it over
@@ -819,7 +1098,7 @@ be the kind of map this practice refuses.
   slow and accountable, the cost structure that makes the practice
   worthwhile inverts.
 - *Well-modeled, checklist-governed regimes.* Where the domain model
-  has earned authority (axis two, above), follow the map and reserve
+  has earned authority ([[#axis-two][axis two]], above), follow the map and reserve
   judgment for deviations. Plan-primacy is not the enemy; /unearned/
   plan-primacy is.
 - *Multi-signer work.* The practice as stated is a solo discipline:
@@ -829,13 +1108,16 @@ be the kind of map this practice refuses.
   institutional record is not encouraging: where inspection of machine
   output has been mandated at scale, it has mostly produced the ritual
   rather than the inspection (Green, 2022). Scaling the fence is an
-  open problem, stated here as a limit; the transfer test comes first.
+  open problem, stated here as a limit; the [[#falsifiability][transfer test]] comes first.
 
 The boundary in one line: /the practice applies exactly where the value
 of the output depends on someone being answerable for it over time,/
 /in territory not yet charted well enough for the chart to rule./
 
 * Falsifiability
+:PROPERTIES:
+:CUSTOM_ID: falsifiability
+:END:
 
 A manifesto that demands fidelity to reality owes reality the terms of
 its own surrender. The practice is refuted if any of the following
@@ -910,7 +1192,65 @@ perform it, and that policy requiring it mostly produces the ceremony
 on them, and in the direction the practice predicts — while also
 documenting how often real practitioners fail to hold the fence.
 
+* Genus and name
+:PROPERTIES:
+:CUSTOM_ID: genus-and-name
+:END:
+
+** A practice, not a methodology
+:PROPERTIES:
+:CUSTOM_ID: practice-not-methodology
+:END:
+
+The right genus for this thing is *practice*, and the precise term is
+*orthopraxy*. The orthodoxy/orthopraxy distinction is about where
+authority lives: orthodoxy locates correctness in right belief — a
+doctrine you assent to; orthopraxy locates it in right practice —
+conduct done rightly, with doctrine downstream or absent.
+
+Run the practice through that lens. There is no authoritative doctrine
+to conform to — the map is explicitly disposable, refused as a source
+of truth. Authority lives in the doing and
+its residue: in traces (what was actually done) and in the repeated
+discipline (re-contact, re-derive, judge, sign). What makes an account
+genuine rather than counterfeit is not assent to a proposition but
+whether the witnessing act was actually performed. And the isomorphism
+is exact:
+
+#+begin_quote
+orthodoxy : orthopraxy :: plan-first : reality-first
+#+end_quote
+
+Orthodoxy lets doctrine generate conduct; plan-first work lets the plan
+generate action. The practice refuses both inversions in the same
+gesture.
+
+One refinement keeps the term honest: this is not a behaviorist
+orthopraxy of outward conduct. The act it protects is an /interior,
+situated judgment/ — so the precise name for the genus is an
+*orthopraxy of judgment*: authority lives in practice rather than in
+any doctrine, but the practice that carries the authority is an act of
+discernment with an irreducible inside.
+
+** The name
+:PROPERTIES:
+:CUSTOM_ID: the-name
+:END:
+
+*The reality-first practice.* The name foregrounds the timeless half —
+the direction of authority between reality and its representations —
+and lets the era-dependent half (where exactly the automation fence
+sits this decade) remain what it is: a policy, revised as machines
+change, inside a frame that does not.
+
+Digital traces are the practice's substrate; automation is its
+accelerant; neither is its principle. The principle is the explorer's:
+the chart is always redrawn from the coastline.
+
 * Lineage
+:PROPERTIES:
+:CUSTOM_ID: lineage
+:END:
 
 The practice is a synthesis, not an invention; naming the ancestry
 situates it and clarifies the one new thing. The inclusion test for
@@ -921,6 +1261,9 @@ bibliography: an undiscriminated everything-connects reading list is
 itself an ungoverned reinforcing loop.)
 
 ** The engine: representations answerable to reality
+:PROPERTIES:
+:CUSTOM_ID: lineage-engine
+:END:
 
 - *Alfred Korzybski* (/Science and Sanity/, 1933) — "the map is not the
   territory"; abstraction loses information at every level. The literal
@@ -1000,6 +1343,9 @@ itself an ungoverned reinforcing loop.)
   the traces. The logical form of what the comparator does.
 
 ** The judgment node: why one act stays human
+:PROPERTIES:
+:CUSTOM_ID: lineage-judgment
+:END:
 
 - *Aristotle* (/Nicomachean Ethics/) — /praxis/ versus /poiesis/:
   action whose end is in the doing versus production whose end is the
@@ -1043,7 +1389,7 @@ itself an ungoverned reinforcing loop.)
   transfer it but dissolves the subject who judges; and the
   observation that a human who rubber-stamps model output satisfies
   the tracing condition of Meaningful Human Control while exercising
-  nothing that deserves the name of judgment — fragility one, from
+  nothing that deserves the name of judgment — [[#fragility-1][fragility one]], from
   the governance side. Kept for the contrast it sharpens: he draws
   the line by ontology, for dignity-touching domains; this practice
   draws it by authorship, for answerable work, and holds it as a
@@ -1051,6 +1397,9 @@ itself an ungoverned reinforcing loop.)
   it.
 
 ** The augmentation tradition: extending the witness
+:PROPERTIES:
+:CUSTOM_ID: lineage-augmentation
+:END:
 
 - *Vannevar Bush* ("As We May Think," 1945) — the Memex: external
   associative memory as an extension of recall.
@@ -1068,6 +1417,9 @@ itself an ungoverned reinforcing loop.)
   not implementation.
 
 ** The loyal opposition: kept because they push back
+:PROPERTIES:
+:CUSTOM_ID: lineage-opposition
+:END:
 
 - *Judea Pearl* (/The Book of Why/, 2018) — the sharpest scope-limit:
   the loop self-corrects against /observable/ reality, but causal
@@ -1085,14 +1437,14 @@ itself an ungoverned reinforcing loop.)
   trusted at all.
 - *Atul Gawande* (/The Checklist Manifesto/, 2009) — the evidence that
   in well-modeled regimes, standing prescriptive maps beat situated
-  judgment. The counter-tradition that forces axis two into the
+  judgment. The counter-tradition that forces [[#axis-two][axis two]] into the
   practice instead of leaving it as an unexamined blind spot.
 - *Lisanne Bainbridge* ("Ironies of Automation," 1983) — the classic
   statement that automation makes the human's remaining role harder,
   not easier: the operator removed from routine work loses exactly the
   situational awareness the exceptional cases demand, and the better
   the automation, the less informative the experience of supervising
-  it. The structural cause behind fragility five, four decades before
+  it. The structural cause behind [[#fragility-5][fragility five]], four decades before
   language models.
 - *Ethan Mollick* (/Co-Intelligence/, 2024) — the rival allocation
   policy: delegate by measured capability, mapping the "jagged
@@ -1110,8 +1462,8 @@ itself an ungoverned reinforcing loop.)
   verifier certifying the result. Supplies the Clever Hans reading of
   the correction rate and the test for whether an act has crossed:
   who certified the answer, and what the prompts carried. Opposition
-  because it draws the human out of the inner loop where fragility
-  five draws them back in to stay calibrated; the two are reconciled
+  because it draws the human out of the inner loop where
+  [[#fragility-5][fragility five]] draws them back in to stay calibrated; the two are reconciled
   by nesting, his loop inside the delegable layer, this one around it.
 - *Sankalp Gilda and Shlok Gilda* ("AI-Assisted Engineering Should
   Track the Epistemic Status and Temporal Validity of Architectural
@@ -1152,79 +1504,10 @@ machine's working context, and the work's authoritative state, made
 practicable by machines finally able to read, distil, and narrate
 traces at negligible cost.
 
-* Genus and name
-
-** A practice, not a methodology
-
-The right genus for this thing is *practice*, and the precise term is
-*orthopraxy*. The orthodoxy/orthopraxy distinction is about where
-authority lives: orthodoxy locates correctness in right belief — a
-doctrine you assent to; orthopraxy locates it in right practice —
-conduct done rightly, with doctrine downstream or absent.
-
-Run the practice through that lens. There is no authoritative doctrine
-to conform to — the map is explicitly disposable, refused as a source
-of truth. Authority lives in the doing and
-its residue: in traces (what was actually done) and in the repeated
-discipline (re-contact, re-derive, judge, sign). What makes an account
-genuine rather than counterfeit is not assent to a proposition but
-whether the witnessing act was actually performed. And the isomorphism
-is exact:
-
-#+begin_quote
-orthodoxy : orthopraxy :: plan-first : reality-first
-#+end_quote
-
-Orthodoxy lets doctrine generate conduct; plan-first work lets the plan
-generate action. The practice refuses both inversions in the same
-gesture.
-
-One refinement keeps the term honest: this is not a behaviorist
-orthopraxy of outward conduct. The act it protects is an /interior,
-situated judgment/ — so the precise name for the genus is an
-*orthopraxy of judgment*: authority lives in practice rather than in
-any doctrine, but the practice that carries the authority is an act of
-discernment with an irreducible inside.
-
-** The name
-
-*The reality-first practice.* The name foregrounds the timeless half —
-the direction of authority between reality and its representations —
-and lets the era-dependent half (where exactly the automation fence
-sits this decade) remain what it is: a policy, revised as machines
-change, inside a frame that does not.
-
-Digital traces are the practice's substrate; automation is its
-accelerant; neither is its principle. The principle is the explorer's:
-the chart is always redrawn from the coastline.
-
-* The extraction
-
-One passage to carry into any new project:
-
-#+begin_quote
-Build the work around plain-text, append-only traces that are
-simultaneously your durable thinking, the machine's working context,
-and the project's authoritative state. Treat every representation built
-on them as disposable: re-derived from the traces on every contact, and
-overruled by the traces wherever they disagree. Hand the machine every
-act whose value is independent of who performed it — surfacing,
-orienting, distilling, narrating, scaffolding, and the bulk of the
-visible labour — because that friction is what otherwise kills the
-practice. Keep exactly one node: the situated judgment that turns
-surfaced reality into a committed choice, registered before the machine
-speaks and signed after adversarial inspection. Hold the fence as a
-norm and a policy, not a theorem: its location moves as machines
-improve; the direction of authority — reality over representation —
-does not. Set the artifact's prescriptiveness by the shape of the work:
-a live, fused, re-derived roadmap for bounded delivery; a pure
-append-only spine for open-ended accumulation; an earned checklist
-where the domain is charted to death. And measure the practice by what
-it claims: faster resumption, fewer phantoms, an account that can be
-defended years later by the one who signed it.
-#+end_quote
-
 * Provenance of this manifesto
+:PROPERTIES:
+:CUSTOM_ID: provenance
+:END:
 
 This manifesto distils a longer comparative essay that analyzed the
 convergent design of the originating projects, together with a critical
@@ -1246,16 +1529,17 @@ supplied the oracle rule, the fifth fragility, and the second
 balancing loop pointed at the comparator. A survey of adjacent work
 supplied the Bainbridge entry, the rival capability-allocation policy
 (Mollick), the ADR and log-as-agent lineage, the first external
-evidence now logged under Falsifiability (Lee et al. 2025, Kosmyna et
+evidence now logged under [[#falsifiability][Falsifiability]] (Lee et al. 2025, Kosmyna et
 al. 2025, Green 2022), and the multi-signer scope limit. One sentence
-was withdrawn from "Delegate by authorship, not difficulty": "Partial
+was withdrawn from
+"[[#delegate-by-authorship][Delegate by authorship, not difficulty]]": "Partial
 delegation of the delegable layer is not caution; it is a babysitting
 tax that frees no one." The claim is true of delegation aimed at the
 output; it is not true of delegable work retained to calibrate the
-judge (see fragility five).
+judge (see [[#fragility-5][fragility five]]).
 
-A revision of 2026-09-27 added the Clever Hans reading to fragility
-five and to the correction-rate measure, and a lineage entry, from
+A revision of 2026-09-27 added the Clever Hans reading to
+[[#fragility-5][fragility five]] and to the correction-rate measure, and a lineage entry, from
 Subbarao Kambhampati's 2024 essay "Can Large Language Models Reason
 and Plan?" (Annals of the New York Academy of Sciences), which
 develops the argument the LLM-Modulo paper of the same year states in
@@ -1286,10 +1570,10 @@ rule of the roadmap, where a struck item is itself a trace.
 
 A revision of 2026-11-14, the second of that day, changed content and
 style. It added the observation that an agent left to itself keeps the
-decisions and hands back the snags of execution ("The new
-temptation"), a second reason for the registered prior, the closing
-paragraph of "The daily practice", and the note on the skill and the
-tool at the end of the preamble. In fragility five it withdrew one
+decisions and hands back the snags of execution
+("[[#wholesale-delegation][The new temptation]]"), a second reason for the registered prior, the closing
+paragraph of "[[#daily-practice][The daily practice]]", and the note on the skill and the
+tool at the end of the preamble. In [[#fragility-5][fragility five]] it withdrew one
 sentence and changed the heading. The sentence was "No arc
 recalibrates the judge", under the heading "The comparator drifts, and
 nothing in the loop catches it." The claim was too strong: a prior
@@ -1299,6 +1583,20 @@ prediction and leave competence where the fragility describes it. The
 same revision removed words and reworked constructions that readers
 have learned to recognise as the prose of language models, working
 from two lists collected beforehand; the detail is in the commit.
+
+A revision of 2026-11-15 reorganised the text for readers who do not
+read it front to back and for those who question it through a language
+model. It added the section "[[#how-to-read][How to read this text]]"
+and seven entries to the vocabulary (fence, registered prior, reach,
+checkpoint, interlocutor, chronicler, oracle), and it declared
+"[[#extraction][The extraction]]" the canonical summary. It moved three
+sections: "The extraction" to the front, "The daily practice" before
+"The loop", and "Genus and name" before "Lineage". The five
+fragilities, until then one numbered list, became subsections, the
+fifth in four parts, and the opening phrase of each became its
+heading. Every heading received a stable anchor, and the references
+between sections became links. No sentence of the earlier sections was
+rewritten.
 
 This text and the praxis tool are produced with the assistance of a
 language model.
