@@ -59,7 +59,7 @@ used away from its definition links to [[#vocabulary][The vocabulary]].
 :CUSTOM_ID: by-reader
 :END:
 
-- *To try the practice:* [[#extraction][The extraction]], then
+- *To try the practice:* the [[#summary][Summary]], then
   [[#daily-practice][The daily practice]].
 - *To follow the argument:* [[#problem][The problem]] and
   [[#two-principles][The two principles]]; then [[#loop][The loop]],
@@ -120,39 +120,6 @@ used away from its definition links to [[#vocabulary][The vocabulary]].
   [[#lineage][Lineage]] and [[#lineage-opposition][The loyal opposition]].
 - What has changed in the text since it was first signed?
   [[#provenance][Provenance of this manifesto]].
-
-* The extraction
-:PROPERTIES:
-:CUSTOM_ID: extraction
-:END:
-
-This is the author's canonical summary of the practice. Any other
-summary of this text, made by a person or by a model, is measured
-against it.
-
-One passage to carry into any new project:
-
-#+begin_quote
-Build the work around plain-text, append-only traces that are
-simultaneously your durable thinking, the machine's working context,
-and the project's authoritative state. Treat every representation built
-on them as disposable: re-derived from the traces on every contact, and
-overruled by the traces wherever they disagree. Hand the machine every
-act whose value is independent of who performed it — surfacing,
-orienting, distilling, narrating, scaffolding, and the bulk of the
-visible labour — because that friction is what otherwise kills the
-practice. Keep exactly one node: the situated judgment that turns
-surfaced reality into a committed choice, registered before the machine
-speaks and signed after adversarial inspection. Hold the [[vocab-fence][fence]] as a
-norm and a policy, not a theorem: its location moves as machines
-improve; the direction of authority — reality over representation —
-does not. Set the artifact's prescriptiveness by the shape of the work:
-a live, fused, re-derived roadmap for bounded delivery; a pure
-append-only [[vocab-spine][spine]] for open-ended accumulation; an earned checklist
-where the domain is charted to death. And measure the practice by what
-it claims: faster resumption, fewer [[vocab-phantom][phantoms]], an account that can be
-defended years later by the one who signed it.
-#+end_quote
 
 * The problem
 :PROPERTIES:
@@ -1504,6 +1471,39 @@ machine's working context, and the work's authoritative state, made
 practicable by machines finally able to read, distil, and narrate
 traces at negligible cost.
 
+* Summary
+:PROPERTIES:
+:CUSTOM_ID: summary
+:END:
+
+This is the author's canonical summary of the practice. Any other
+summary of this text, made by a person or by a model, is measured
+against it.
+
+One passage to carry into any new project:
+
+#+begin_quote
+Build the work around plain-text, append-only traces that are
+simultaneously your durable thinking, the machine's working context,
+and the project's authoritative state. Treat every representation built
+on them as disposable: re-derived from the traces on every contact, and
+overruled by the traces wherever they disagree. Hand the machine every
+act whose value is independent of who performed it — surfacing,
+orienting, distilling, narrating, scaffolding, and the bulk of the
+visible labour — because that friction is what otherwise kills the
+practice. Keep exactly one node: the situated judgment that turns
+surfaced reality into a committed choice, registered before the machine
+speaks and signed after adversarial inspection. Hold the [[vocab-fence][fence]] as a
+norm and a policy, not a theorem: its location moves as machines
+improve; the direction of authority — reality over representation —
+does not. Set the artifact's prescriptiveness by the shape of the work:
+a live, fused, re-derived roadmap for bounded delivery; a pure
+append-only [[vocab-spine][spine]] for open-ended accumulation; an earned checklist
+where the domain is charted to death. And measure the practice by what
+it claims: faster resumption, fewer [[vocab-phantom][phantoms]], an account that can be
+defended years later by the one who signed it.
+#+end_quote
+
 * Provenance of this manifesto
 :PROPERTIES:
 :CUSTOM_ID: provenance
@@ -1589,7 +1589,7 @@ read it front to back and for those who question it through a language
 model. It added the section "[[#how-to-read][How to read this text]]"
 and seven entries to the vocabulary (fence, registered prior, reach,
 checkpoint, interlocutor, chronicler, oracle), and it declared
-"[[#extraction][The extraction]]" the canonical summary. It moved three
+"The extraction" the canonical summary. It moved three
 sections: "The extraction" to the front, "The daily practice" before
 "The loop", and "Genus and name" before "Lineage". The five
 fragilities, until then one numbered list, became subsections, the
@@ -1597,6 +1597,13 @@ fifth in four parts, and the opening phrase of each became its
 heading. Every heading received a stable anchor, and the references
 between sections became links. No sentence of the earlier sections was
 rewritten.
+
+A revision of 2026-11-15, the second of that day, returned "The
+extraction" to the end of the text, after "Lineage", under the title
+"[[#summary][Summary]]". Brought to the front, it had stood one page
+from the paragraph of the preamble that states the practice, and the
+two said much the same. The preamble's paragraph now opens the text
+alone, and the summary closes it. Its words are unchanged.
 
 This text and the praxis tool are produced with the assistance of a
 language model.
