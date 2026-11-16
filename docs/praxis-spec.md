@@ -255,6 +255,12 @@ Closed: setpoint met. Evidence: <…>
   the `started:` line then copies them.
 - `Check seen failing on:` names the known-bad state on which the check
   was observed to fail: the seeded error in its cheapest form.
+- In the skill's templates `<stamp>` stands for the whole line `praxis
+  stamp` prints, brackets included.
+- `decide` is the only way the setpoint changes: a clause's text, its
+  `Met by:`, or a clause removed. The entry quotes the clause before and
+  after the change, or says that it was removed and why. Clause text is
+  never struck through; its history is in the ledger.
 - `Prior:` holds what the signer expects before the work: how they would
   do it, and where they expect it to break. When the signer gives only
   part of it, or none, the line says which part is missing; the entry is

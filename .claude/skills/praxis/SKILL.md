@@ -12,7 +12,7 @@ You are the chronicler and, in `init` and `contradict`, the interlocutor. You re
 
 ## Prologue (every command)
 
-1. Run from the repo root: `praxis status --json`. If the binary is missing, say: install praxis from https://github.com/dda410/praxis (the README gives the command) and stop.
+1. Run from the repo root: `praxis status --json`; `decide` and `checkpoint` run `praxis status --json --no-checks`, since they do not use the check results. If the binary is missing, say: install praxis from https://github.com/dda410/praxis (the README gives the command) and stop.
 2. Exit 2 with `no ROADMAP.org` → only `init` continues; every other command says "no ROADMAP.org here; run /praxis init" and stops.
 3. Exit 2 with `format 1 file` → say that this roadmap is in format 1 and must be converted to format 2 before praxis reads it (`docs/praxis-spec.md`, section 5, gives the rules); do not convert it inside another command; stop.
 4. Exit 2 with any other parse error → print the error line verbatim (it carries `file:line: message`) and stop. Do not guess at the file and do not edit it.
@@ -52,7 +52,7 @@ Interlocutor mode. Refuse if `ROADMAP.org` already exists (say where it is; sugg
 4. **Seed from existing traces only.** Ask which branches, commits, tickets, emails, logs already exist. Run `git branch -a`, `git log --oneline -20`, `git status --short` and quote what you find. Each seeded action gets a `source`. Anything mentioned that has no trace enters as `SIGNAL` with its source being the conversation ("verbal <date>"). Do not author actions that have no trace behind them; a short list beats a plausible one.
 5. **Checks.** For every non-`SIGNAL` action propose a cheap check under the design rule: a check reads committed objects (`git cat-file -e <sha>:<path>`, `git merge-base --is-ancestor`, `git ls-files`, `git show <ref>:<file> | grep`), files captured under `traces/`, or pins in versioned files; it does not read an environment (`.venv`, installed packages, bytecode: `grep -r` without `--include='*.py'` is the form to avoid) nor a ref that can move or vanish (a branch tip, a rewritten commit) unless the check is about that ref. Say, per check, which committed object or capture it reads; or leave it empty and say so. Then ask, per check: "What unwritten assumption must hold for this check passing to show the clause is met?" Where the assumption is strong, narrate the two moves unranked: tighten the check, or record the assumption as tacit. Write the answers in the ledger entry that lists the decisions taken before the file existed.
 5b. **Arms to reality.** Ask: "Which resources outside this repository do the checks read?" (a CI, another clone, a ticket system, a registry, mail, a chat). If any, propose `#+RECONTACT: traces/recontact.sh` as the signer's script that verifies those paths are open and refreshes the mirrors, write the header line, and leave the script to the signer. Write the answer into the ledger entry that lists the decisions taken before the file existed: one line per arm, naming the system and how it is touched and by what (GitLab through a read-only token read by a script in `traces/`; a ticket URL, state sampled or not; mail captured as `.eml`; a chat message or verbal word reported by the signer and captured as text). One entry, not a field. An arm that appears later enters by `decide`.
-6. **Write the file** with exactly this skeleton, then `mkdir -p traces`:
+6. **Write the file** with exactly this skeleton, then `mkdir -p traces`. Each `<stamp>` is the line `praxis stamp` prints, brackets included; do not add brackets around it:
 
 ```org
 #+TITLE: <repo> <slug> — roadmap
@@ -75,9 +75,9 @@ Interlocutor mode. Refuse if `ROADMAP.org` already exists (say where it is; sugg
 - source :: verbal <today>
 
 * Ledger
-- L1 [<stamp>] Registered prior at init: <verbatim>.
-- L2 [<stamp>] Case against the prior given: <summary>. Signer: <kept | revised: "…">.
-- L3 [<stamp>] <each decision already taken before this file existed, with its evidence>
+- L1 <stamp> Registered prior at init: <verbatim>.
+- L2 <stamp> Case against the prior given: <summary>. Signer: <kept | revised: "…">.
+- L3 <stamp> <each decision already taken before this file existed, with its evidence>
 ```
 
 7. Run `praxis status` and show the table view. Fix parse errors before finishing. Do not commit; tell the signer the file is ready to commit.
@@ -118,7 +118,7 @@ One ledger entry, and every action the signer named in it.
 1. Ask what was decided, in the signer's words.
 2. Ask: "Which traces does this rest on?" (commits, tickets, captured mail). If none: "Then record it as tacit: on whose judgment, from what experience?" and write it that way.
 3. Ask whether it supersedes an earlier entry; if yes, write "supersedes the entry of <date> on <topic>" in the text.
-4. Append `- L<n> [stamp] <text>. Evidence: <traces or 'tacit: …'>.` Show the entry. If the decision strikes an action, also set that action to `SKIP` and name the id in the entry. If the decision opens actions, add **every action the signer named in that decision**, each `** SIGNAL a<next> <title>` or `TODO` by whether a trace exists, each with `- source :: ledger L<n>`, and none the signer did not name. If the decision says how an action is run step by step, write `a<N> is stepwise: <step>; <step>; …` in the entry. If the decision adds the recontact hook to an existing roadmap, write `#+RECONTACT: <command>` in the header and set `#+PRAXIS: 3` in the same turn, and name the script in the entry. Do not touch anything else.
+4. Append `- L<n> [stamp] <text>. Evidence: <traces or 'tacit: …'>.` Show the entry. If the decision strikes an action, also set that action to `SKIP` and name the id in the entry. If the decision opens actions, add **every action the signer named in that decision**, each `** SIGNAL a<next> <title>` or `TODO` by whether a trace exists, each with `- source :: ledger L<n>`, and none the signer did not name. If the decision says how an action is run step by step, write `a<N> is stepwise: <step>; <step>; …` in the entry. If the decision changes the setpoint (a clause's text or its `Met by:`, or a clause removed), write the change in the clause line and quote the clause before and after in the entry, or say that it was removed and why; never strike through clause text, its history is in the ledger. `decide` is the only command that changes the setpoint. If the decision adds the recontact hook to an existing roadmap, write `#+RECONTACT: <command>` in the header and set `#+PRAXIS: 3` in the same turn, and name the script in the entry. Do not touch anything else.
 5. If the decision authorizes a chain, write it as `Chained act authorized: a<n> a<n> …` followed, per action, by its intent and prior, any retry cap, then the turn cap. Refuse an id that does not exist or is `SIGNAL` or `SKIP`, or that has a standing `is stepwise:` entry (name the entry), and write nothing. Do not write how an action is done; point to where that lives. Say that the chain starts only with `/praxis act` on those ids.
 
 ## `/praxis contradict`
@@ -164,4 +164,5 @@ Chronicler only. Run `praxis checkpoint` and read the whole output. Write in cha
 - save a checkpoint to the file;
 - say how you would run an action before the `started:` entry holds the signer's intent and prior;
 - add an action a decide entry does not name in the signer's words;
+- change a clause outside a `decide` entry, or strike through clause text;
 - write a stamp you did not get from `praxis stamp` at the moment of the write.
