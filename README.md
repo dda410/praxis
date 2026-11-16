@@ -2,11 +2,12 @@
 
 **A reality-first loop for work that must be answered for.**
 
-This repository holds three things that belong together:
+This repository holds two things that belong together:
 
-- **A manifesto**, [*Reality First*](manifesto/reality-first.org) (also as a [PDF](manifesto/reality-first.pdf)), which states a working practice: organise any work that accumulates against a reality as a self-correcting loop, let the traces the work leaves behind outrank every plan written about it, let a machine absorb the friction of keeping those traces honest, and keep exactly one act human: the judgment that turns what reality shows into a committed, signed choice.
-- **A practice**, praxis, which is that loop applied to one bounded delivery with one roadmap and one signer.
-- **A tool**: a dependency-free command-line program that re-derives the roadmap from the traces, and a Claude Code skill that runs the loop with you in conversation.
+- **A manifesto**, [*Reality First*](manifesto/reality-first.org) (also as a [PDF](manifesto/reality-first.pdf)), which states the reality-first practice: organise any work that accumulates against a reality as a self-correcting loop, let the traces the work leaves behind outrank every plan written about it, let a machine absorb the friction of keeping those traces honest, and keep exactly one act human: the judgment that turns what reality shows into a committed, signed choice.
+- **A tool**, praxis: a dependency-free command-line program that re-derives the roadmap from the traces, and a Claude Code skill that runs the loop with you in conversation.
+
+praxis implements the loop of the reality-first practice for one bounded delivery, with one roadmap and one signer. It does not implement the whole practice.
 
 You can use the tool without reading the manifesto. You will want to read the manifesto once the tool has surprised you.
 
@@ -140,7 +141,7 @@ A `SIGNAL` is an open question with no trace yet; it can never become `DONE`. A 
 
 The manifesto was extracted from several working systems that converged on the same design: a personal log kept across years, a data-science methodology, a compiler project, a bounded delivery against a brief agreed in writing with its recipient. The tool was built in daily use and tested on package migrations, on work whose evidence came from outside the repository, and on the publication of itself.
 
-Nothing in the loop is specific to software. It needs a reality that leaves traces, a delivery that can be bounded, and one person willing to sign. If your work has those three, praxis may apply. If it has them and praxis does not fit, that is the most useful thing you could tell us.
+Nothing in the loop is specific to software. It needs a reality that leaves traces, a delivery that can be bounded, and one person willing to sign. If your work has those three, the reality-first practice may apply. If it has them and praxis does not fit, that is the most useful thing you could tell us.
 
 ## Participate
 
@@ -161,7 +162,7 @@ Pull requests are welcome for the tool. Changes to the manifesto are discussed f
 
 ## Status and limits
 
-One roadmap per repository, one signer, one bounded delivery at a time. The roadmap is org text; no other format is read. There is no graph view and no server. The CLI reads your repository and nothing else. The practice is young; the manifesto's own falsifiability section says what would prove it wrong.
+One roadmap per repository, one signer, one bounded delivery at a time. The roadmap is org text; no other format is read. There is no graph view and no server. The CLI reads your repository and nothing else. The reality-first practice is young; the manifesto's own falsifiability section says what would prove it wrong.
 
 ## Licence
 
