@@ -45,6 +45,15 @@ the snags of execution, and the machine keeps the judgment.
    formatting and summarising are dishes. Choosing what to do, and
    signing that it was done right, are the marathon.
 
+Each principle alone already exists. A thermostat runs the first
+perfectly: it re-reads the room and corrects itself, and no one
+answers for it. A notarised statement runs the second: an account
+someone signs and answers for, with no loop that checks it against
+what happens next. The practice is the conjunction. The loop keeps the
+judge calibrated, because a judge who never goes back to the traces
+drifts like an unchecked plan. And the judge is why the loop is worth
+running: someone has to answer for the result.
+
 * One session, six steps
 
 1. *Orient.* Look at what is actually there before you trust any
@@ -52,7 +61,7 @@ the snags of execution, and the machine keeps the judgment.
 2. *Surface.* Bring up only what this moment needs.
 3. *Form intent.* Write down what you think and what you expect before
    you ask the machine: your registered prior. Then ask it to argue
-   against you.
+   against you. Then choose, and sign the choice.
 4. *Act.* Do the work, and give the machine every part whose value does
    not depend on who did it.
 5. *Chronicle.* The machine writes up what happened. You sign it.
@@ -62,10 +71,20 @@ the snags of execution, and the machine keeps the judgment.
 The machine carries the middle. The two ends, choosing and witnessing,
 are yours.
 
+* Why an orthopraxy of judgment
+
+Authority lives in the practice, not in a doctrine, just as in the
+work it lives in the traces, not in the plan. And the practice that
+carries that authority is not a ritual to perform: it is a choice
+someone makes and signs.
+
 * Where to go
 
-- Read [[https://dimitri.ai/reality-first/manifesto][the full manifesto]]: the argument, where the practice can
-  break, where it does not apply, and what would prove it wrong.
+- Read [[https://dimitri.ai/reality-first/manifesto][the full manifesto]]: the argument, where
+  [[https://dimitri.ai/reality-first/manifesto#fragilities][the practice can break]], where
+  [[https://dimitri.ai/reality-first/manifesto#scope-limits][it does not apply]], and
+  [[https://dimitri.ai/reality-first/manifesto#falsifiability][what would prove it wrong]].
+  To try it, start from [[https://dimitri.ai/reality-first/manifesto#daily-practice][the daily practice]].
 - Try [[https://github.com/dda410/praxis][praxis]], a command-line tool and an assistant skill that run
   this loop on one bounded piece of work with one signer.
 

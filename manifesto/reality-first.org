@@ -59,6 +59,8 @@ used away from its definition links to [[#vocabulary][The vocabulary]].
 :CUSTOM_ID: by-reader
 :END:
 
+- *To meet the practice for the first time:* [[https://dimitri.ai/reality-first][the brief]], a
+  short page in plain words.
 - *To try the practice:* the [[#summary][Summary]], then
   [[#daily-practice][The daily practice]].
 - *To follow the argument:* [[#problem][The problem]] and
