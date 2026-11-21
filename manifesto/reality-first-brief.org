@@ -56,6 +56,11 @@ running: someone has to answer for the result.
 
 * One session, six steps
 
+A prompt mixes four things: what you delegate, what you decide, what
+happened, and what you knew. Once the model has answered, you can no
+longer tell them apart. Reality First keeps them apart by keeping them
+in order.
+
 1. *Orient.* Look at what is actually there before you trust any
    document.
 2. *Surface.* Bring up only what this moment needs.
