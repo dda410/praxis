@@ -94,8 +94,16 @@ praxis check a3          # run one action's check and show what it saw
 praxis ledger --last 5   # the ledger as written
 praxis context a3        # the neighbourhood of one action: clauses, entries, grounds
 praxis checkpoint        # the decisions that still bind, grouped, never saved
-praxis stamp             # the stamp of this instant
+praxis stamp             # the stamp of this instant, to the second
+praxis diff              # only the actions whose state the checks do not support
+praxis arms              # network commands of the checks the recontact hook does not cover
+praxis append "…"        # one ledger entry: next L<n>, stamp, your text
+praxis set a3 DONE --evidence traces/a3.log --done   # state and fields; no check runs
+praxis link a3 C1        # add a3 to the clause's Met by:
+praxis capture a3 --slug test -- pytest -q   # run and keep the output in traces/
 ```
+
+The CLI writes the roadmap only through `append`, `set` and `link`: each changes the lines it names and nothing else, and writes nothing if the result would not parse.
 
 In Claude Code, from the same repository. A roadmap starts with `/praxis init`; the [tutorial](docs/tutorial.md) walks one small delivery from an empty repository to a closed roadmap.
 
@@ -113,7 +121,7 @@ In Claude Code, from the same repository. A roadmap starts with `/praxis init`; 
 ```org
 #+TITLE: my-service 2.0 — roadmap
 #+SIGNER: Your Name
-#+PRAXIS: 3
+#+PRAXIS: 4
 #+TODO: TODO STRT SIGNAL | DONE SKIP
 
 * Setpoint

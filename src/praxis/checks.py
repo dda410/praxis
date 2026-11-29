@@ -40,3 +40,39 @@ def run_check(cmd: str, root: Path, timeout: int) -> CheckResult:
 def run_all(roadmap: Roadmap, root: Path, timeout: int, only: set[str] | None = None) -> dict[str, CheckResult]:
     """Every action's check, or with `only` just those ids (the others get no result at all)."""
     return {a.id: run_check(a.check, root, timeout) for a in roadmap.actions if only is None or a.id in only}
+
+
+def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=60)
+
+
+def run_check_at(cmd: str, root: Path, commit: str, timeout: int) -> CheckResult:
+    """Run a check against a past commit (docs/praxis-spec.md, section 3, check --at): in a temporary
+    detached worktree of that commit, with `traces/` and `ROADMAP.org` of `root` linked in when the
+    commit does not carry them, removed afterwards whatever happens. Raises ValueError when `root`
+    is not in a git work tree or `commit` names no commit. Untracked files other than those two are
+    absent, and a package installed in editable mode still imports the current tree's code."""
+    import shutil
+    import tempfile
+    if _git(root, "rev-parse", "--is-inside-work-tree").stdout.strip() != "true":
+        raise ValueError(f"{root} is not inside a git work tree")
+    sha = _git(root, "rev-parse", "--verify", "--quiet", f"{commit}^{{commit}}").stdout.strip()
+    if not sha:
+        raise ValueError(f"no commit {commit} in {root}")
+    prefix = _git(root, "rev-parse", "--show-prefix").stdout.strip()   # the roadmap's directory inside the repository
+    tmp = Path(tempfile.mkdtemp(prefix="praxis-at-"))
+    wt = tmp / "wt"
+    try:
+        added = _git(root, "worktree", "add", "--detach", str(wt), sha)
+        if added.returncode != 0:
+            raise ValueError(f"git worktree add failed: {added.stderr.strip()}")
+        here = wt / prefix
+        here.mkdir(parents=True, exist_ok=True)
+        for name in ("traces", "ROADMAP.org"):
+            if (Path(root) / name).exists() and not (here / name).exists():
+                (here / name).symlink_to(Path(root).resolve() / name)
+        return run_check(cmd, here, timeout)
+    finally:
+        _git(root, "worktree", "remove", "--force", str(wt))
+        _git(root, "worktree", "prune")
+        shutil.rmtree(tmp, ignore_errors=True)

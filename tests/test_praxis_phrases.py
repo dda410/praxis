@@ -68,10 +68,10 @@ def test_decide_entry_is_other():
 def test_entry_kind_partition():
     machine = ["Recontact: x", "Recontact for a2: x", "a1 a2 reverted to STRT: check failed. y",
                "a4 gate result: passed. z", "Chain stopped under L3 at a2: cap.", "Correction to L5: x",
-               "Orient inside act a1: y"]
+               "Orient inside act a1: y", "a1 started under L2: x. Prior: y."]
     signer = ["Registered prior at init: x", "Case against the prior given: x. Signer: kept.",
               "a1 started: x. Prior: y. Regulates against: z. Tacit: none.",
-              "a1 started under L2: x. Prior: y.", "Chained act authorized: a1 a2",
+              "Chained act authorized: a1 a2",
               "Closed: setpoint met.", "Signer decided to add C7.", "Decisione del signer: rinviare."]
     assert all(entry_kind(t) == "machine" for t in machine)
     assert all(entry_kind(t) == "signer" for t in signer)
@@ -86,3 +86,12 @@ def test_malformed_started_with_several_ids_is_signer_and_does_not_crash():
 def test_stepwise_separator_is_semicolon_and_trailing_period_dropped():
     p = parse_phrase("a4 started: merge. Stepwise: rename; other changes; new modules; commit. Prior: smooth.")
     assert p.stepwise == ("rename", "other changes", "new modules", "commit")
+
+
+# ---- a48 L117-2: `started under` is a machine entry ----
+
+def test_started_under_is_machine():
+    from praxis.phrases import entry_kind
+    assert entry_kind("a3 started under L4: x. Prior: y.") == "machine"
+    assert entry_kind("a3 started: x. Prior: y.") == "signer"
+    assert parse_phrase("a3 started under L4: x").kind == "started_under"   # the kind logos can see is unchanged

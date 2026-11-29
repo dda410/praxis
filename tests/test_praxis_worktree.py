@@ -54,3 +54,10 @@ def test_changed_since_excludes_the_roadmap_itself_and_resolves_from_a_subdirect
         os.utime(p, (future, future))
     out = changed_since(sub, datetime(2000, 1, 1), exclude=sub / "ROADMAP.org")
     assert "sub/work.py" in out and "sub/café note.txt" in out and "sub/ROADMAP.org" not in out
+
+
+def test_stamp_datetime_seconds_is_end_of_that_second():
+    from praxis.model import Stamp
+    from praxis.worktree import stamp_datetime
+    assert stamp_datetime(Stamp("2026-11-27", "Fri", "13:48:05", None)) == datetime(2026, 11, 27, 13, 48, 5, 999999)
+    assert stamp_datetime(Stamp("2026-11-27", "Fri", "13:48", None)) == datetime(2026, 11, 27, 13, 48, 59)

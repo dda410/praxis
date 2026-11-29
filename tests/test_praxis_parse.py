@@ -32,8 +32,8 @@ def test_missing_required_header_is_error(key):
 
 def test_unknown_praxis_version_is_error():
     with pytest.raises(ParseError) as e:
-        parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 4"))
-    assert "PRAXIS" in e.value.msg and "4" in e.value.msg and "reads formats 2 and 3" in e.value.msg
+        parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 5"))
+    assert "PRAXIS" in e.value.msg and "5" in e.value.msg and "reads formats 2, 3 and 4" in e.value.msg
 
 
 def test_format_2_and_3_both_parse_and_report_their_version():
@@ -370,3 +370,47 @@ def test_stamp_with_impossible_date_or_time_is_a_parse_error_naming_the_line(bad
     with pytest.raises(ParseError) as e:
         parse_roadmap(text)
     assert "bad stamp" in e.value.msg and e.value.line == len(text.splitlines())
+
+
+# ---- a48 voce 4: stamp with seconds, format 4 ----
+
+def test_parse_stamp_accepts_seconds():
+    s = parse_stamp("2026-11-27 Fri 13:48:05 49d6a312", 1, "R")
+    assert (s.date, s.weekday, s.time, s.session) == ("2026-11-27", "Fri", "13:48:05", "49d6a312")
+
+
+def test_parse_stamp_minute_unchanged():
+    assert parse_stamp("2026-11-27 Fri 13:48 49d6a312", 1, "R").time == "13:48"
+
+
+def test_parse_stamp_rejects_bad_second():
+    with pytest.raises(ParseError):
+        parse_stamp("2026-11-27 Fri 13:48:61", 1, "R")
+
+
+def test_seconds_stamp_in_format_2_file():
+    text = ROADMAP.replace("[2026-09-03 Wed 16:40 0a1b2c3d]", "[2026-09-03 Wed 16:40:07 0a1b2c3d]")
+    assert parse_roadmap(text).ledger[-1].stamp.time == "16:40:07"
+
+
+def test_format_4_accepted_and_5_refused():
+    assert parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 4")).header.format == 4
+    with pytest.raises(ParseError):
+        parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 5"))
+
+
+# ---- a48 voce 7: #+NOT_COMMITS: ----
+
+def test_not_commits_needs_format_4():
+    t = ROADMAP.replace("#+TODO:", "#+NOT_COMMITS: deadbeef\n#+TODO:")
+    with pytest.raises(ParseError, match=r"#\+NOT_COMMITS: needs #\+PRAXIS: 4"):
+        parse_roadmap(t)
+
+
+def test_not_commits_parsed():
+    t = ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 4").replace("#+TODO:", "#+NOT_COMMITS: deadbeef 0b285d1bd7cd8f189\n#+TODO:")
+    assert parse_roadmap(t).header.not_commits == ("deadbeef", "0b285d1bd7cd8f189")
+
+
+def test_not_commits_absent_is_empty():
+    assert parse_roadmap(ROADMAP).header.not_commits == ()

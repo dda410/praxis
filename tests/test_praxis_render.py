@@ -291,3 +291,37 @@ def test_table_view_pending_glyph():
     results = {a.id: CheckResult("pending", 3) for a in rm.actions}
     d = to_dict(rm, results, {a.id: [] for a in rm.actions}, None)
     assert "a1   DONE    ⏳" in table_view(d)
+
+
+def test_ledger_for_ignores_trace_path_ids():
+    from praxis.render import select_ledger
+    text = ROADMAP.rstrip("\n") + "\n- L3 [2026-09-04 Thu] captured traces/a7-run.log\n- L4 [2026-09-04 Thu] a7 blocked\n"
+    kept, hidden = select_ledger(parse_roadmap(text).ledger, for_action="a7")
+    assert [e.id for e in kept] == ["L4"] and hidden == 3
+
+
+# ---- a48 voce 2: praxis diff ----
+
+def test_diff_rows():
+    from praxis.render import diff_rows
+    doc = {"actions": [
+        {"id": "a1", "state": "DONE", "result": "failed", "title": "t1"},
+        {"id": "a2", "state": "TODO", "result": "passed", "title": "t2"},
+        {"id": "a3", "state": "TODO", "result": "failed", "title": "t3"},
+        {"id": "a4", "state": "SIGNAL", "result": "passed", "title": "t4"},
+        {"id": "a5", "state": "STRT", "result": "passed", "title": "t5"},
+        {"id": "a6", "state": "DONE", "result": "pending", "title": "t6"}]}
+    assert [(r["id"], r["expected"]) for r in diff_rows(doc)] == [("a1", "STRT"), ("a2", "DONE"), ("a5", "DONE"), ("a6", "STRT")]
+
+
+# ---- a48 voce 9: ledger --grep ----
+
+def test_select_ledger_grep_case_insensitive_then_last():
+    from praxis.render import select_ledger
+    entries = parse_roadmap(ROADMAP).ledger   # L1 "Parser-first …", L2 "… staged parser …"
+    kept, hidden = select_ledger(entries, grep="PARSER")
+    assert [e.id for e in kept] == ["L1", "L2"] and hidden == 0
+    kept, hidden = select_ledger(entries, grep="parser", last=1)
+    assert [e.id for e in kept] == ["L2"] and hidden == 1
+    kept, _ = select_ledger(entries, grep="benchmark")
+    assert [e.id for e in kept] == ["L1"]

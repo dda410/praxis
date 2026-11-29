@@ -25,7 +25,8 @@ _CLOSED_RE = re.compile(r"^Closed: setpoint met\.")
 _STEPWISE_RE = re.compile(r"\bStepwise: (?P<steps>.*?)\.?\s+Prior:")
 _SEEN_FAILING_RE = re.compile(r"\bCheck seen failing on:")
 
-MACHINE_KINDS = frozenset({"recontact", "revert", "gate", "chain_stop", "correction", "orient_inside"})
+MACHINE_KINDS = frozenset({"recontact", "revert", "gate", "chain_stop", "correction", "orient_inside",
+                           "started_under"})   # a chain copies the authorization's intent and prior: no new word of the signer
 
 
 @dataclass(frozen=True)

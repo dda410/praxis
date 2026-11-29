@@ -559,3 +559,94 @@ def test_graph_is_no_longer_a_command(tmp_path: Path, capsys, monkeypatch):
     with pytest.raises(SystemExit) as e:
         cli.main(["graph", "--dot"])
     assert e.value.code == 2 and "invalid choice: 'graph'" in capsys.readouterr().err
+
+
+# ---- a48 voce 4: make_stamp and `praxis stamp` with seconds ----
+
+def test_make_stamp_default_is_minute():
+    from datetime import datetime
+    assert cli.make_stamp(datetime(2026, 11, 27, 13, 48, 5), "49d6a312ffff") == "[2026-11-27 Fri 13:48 49d6a312]"
+
+
+def test_make_stamp_seconds():
+    from datetime import datetime
+    assert cli.make_stamp(datetime(2026, 11, 27, 13, 48, 5), None, seconds=True) == "[2026-11-27 Fri 13:48:05]"
+
+
+def test_cmd_stamp_prints_seconds(capsys, monkeypatch):
+    import re
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "49d6a312-aaaa")
+    assert cli.main(["stamp"]) == 0
+    assert re.fullmatch(r"\[\d{4}-\d{2}-\d{2} [A-Z][a-z]{2} \d{2}:\d{2}:\d{2} 49d6a312\]", capsys.readouterr().out.strip())
+
+
+def test_ledger_signer_hides_started_under(tmp_path: Path, capsys, monkeypatch):
+    text = ROADMAP.rstrip("\n") + "\n- L3 [2026-09-04 Thu 10:00 0a1b2c3d] a3 started under L2: x. Prior: y.\n"
+    make_repo(tmp_path, text)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["ledger", "--signer", "--color", "never"]) == 0
+    assert "started under" not in capsys.readouterr().out
+    assert cli.main(["ledger", "--machine", "--color", "never"]) == 0
+    assert "a3 started under L2" in capsys.readouterr().out
+
+
+# ---- a48 voci 1, 2: status --no-ledger, diff ----
+
+def test_status_no_ledger(tmp_path: Path, capsys, monkeypatch):
+    make_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    cli.main(["status", "--json", "--no-ledger"])
+    d = json.loads(capsys.readouterr().out)
+    assert d["ledger"] is None and d["actions"] and "flags" in d
+
+
+def test_diff_reports_disagreement_and_exit_1(tmp_path: Path, capsys, monkeypatch):
+    make_repo(tmp_path)   # a5 TODO with a passing check
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["diff", "--color", "never"]) == 1
+    out = capsys.readouterr().out
+    line = next(l for l in out.splitlines() if l.startswith("a5"))
+    assert "TODO" in line and "passed" in line and "→ DONE" in line
+    assert not any(l.startswith("a7") for l in out.splitlines())   # TODO + failed agrees
+
+
+def test_diff_exit_0_when_all_agree(tmp_path: Path, capsys, monkeypatch):
+    text = ROADMAP.replace("- check :: echo a | grep -q a", "- check :: false")
+    make_repo(tmp_path, text)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["diff"]) == 0
+
+
+def test_diff_json(tmp_path: Path, capsys, monkeypatch):
+    make_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    cli.main(["diff", "--json"])
+    assert json.loads(capsys.readouterr().out) == [{"id": "a5", "state": "TODO", "result": "passed", "expected": "DONE"}]
+
+
+def test_ledger_grep_bad_regex(tmp_path: Path, capsys, monkeypatch):
+    make_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["ledger", "--grep", "("]) == 2
+    assert "--grep" in capsys.readouterr().err
+
+
+def test_context_signer_and_brief_options(tmp_path: Path, capsys, monkeypatch):
+    from tests.test_praxis_context import SIGNER_TEXT
+    make_repo(tmp_path, SIGNER_TEXT)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["context", "a2", "--signer", "--brief", "--no-checks", "--width", "70", "--color", "never"]) == 0
+    out = capsys.readouterr().out
+    ids = [l.split()[0] for l in out.splitlines() if l[:1] == "L"]
+    assert ids == ["L2", "L4", "L5"] and all(len(l) <= 70 for l in out.splitlines())
+
+
+def test_check_at_cli(tmp_path: Path, capsys, monkeypatch):
+    make_repo(tmp_path, ROADMAP.replace("- check :: false", "- check :: git show HEAD:ROADMAP.org | grep -q 'cut x.y.z'"))
+    for a in (["config", "user.email", "t@t"], ["config", "user.name", "t"], ["add", "ROADMAP.org"], ["commit", "-qm", "c1"]):
+        subprocess.run(["git", *a], cwd=tmp_path, check=True)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["check", "a7", "--at", "HEAD"]) == 0
+    assert capsys.readouterr().out.startswith("a7 at ")
+    assert cli.main(["check", "a7", "--at", "nope"]) == 2
+    assert "nope" in capsys.readouterr().err

@@ -26,6 +26,8 @@ TRACE_RE = re.compile(r"traces/\S+")
 COMMIT_RE = re.compile(r"(?<![0-9a-zA-Z/])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9a-zA-Z])")
 TRAILING = ".,;:)]}…'\""
 MENTION_RE = re.compile(r"(?<![A-Za-z0-9])([aCL])(\d+)(?:-\1(\d+))?(?![A-Za-z0-9])")
+# `<name>#a12`: an id of another roadmap (docs/praxis-spec.md, section 3, context); never a mention of this file
+EXTERNAL_RE = re.compile(r"(?<![A-Za-z0-9._#/-])[A-Za-z0-9._-]+#[aCL]\d+(?![A-Za-z0-9])")
 
 
 @dataclass(frozen=True)
@@ -43,13 +45,20 @@ class Link:
 def mentions(text: str) -> list[str]:
     """Ids the text names, in order of first appearance: `a<n>`, `C<n>`, `L<n>`, word-bounded,
     with ranges like `a1-a4` or `L28-L31` expanded (a reversed range yields its two ends).
-    Wider than the `ledger L<n>` down-link: any bare id counts as a mention."""
+    Wider than the `ledger L<n>` down-link: any bare id counts as a mention, except an id inside a
+    `traces/…` path (a file name, not a reference) and an id written `<name>#a12` (another roadmap's)."""
     out: list[str] = []
+    text = EXTERNAL_RE.sub(" ", TRACE_RE.sub(" ", text))
     for kind, lo, hi in MENTION_RE.findall(text):
         lo_n, hi_n = int(lo), int(hi) if hi else int(lo)
         ids = [f"{kind}{n}" for n in range(lo_n, hi_n + 1)] if hi_n >= lo_n else [f"{kind}{lo_n}", f"{kind}{hi_n}"]
         out += [i for i in ids if i not in out]
     return out
+
+
+def external_refs(text: str) -> list[str]:
+    """`<name>#a12`, `<name>#C3`, `<name>#L16` references to another roadmap, in order of first appearance."""
+    return list(dict.fromkeys(EXTERNAL_RE.findall(text)))
 
 
 def expand_braces(pattern: str) -> list[str]:
@@ -174,6 +183,7 @@ def text_ground(action: dict, strip_mentions: bool = False) -> str:
             t = LEDGER_RE.sub(" ", seg)
             t = TRACE_RE.sub(" ", t)
             t = COMMIT_RE.sub(" ", t)
+            t = EXTERNAL_RE.sub(" ", t)
             if strip_mentions:
                 t = MENTION_RE.sub(" ", t)
             t = re.sub(r"sha256\b", " ", t)

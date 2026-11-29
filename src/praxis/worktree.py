@@ -8,9 +8,11 @@ from .model import Stamp
 
 
 def stamp_datetime(s: Stamp) -> datetime:
-    """The end of the stamp's minute, so a file written in that same minute does not count as
-    later; a date-only stamp (hand-written) counts as the end of its day. The parser has
-    already refused a date or time that does not exist."""
+    """The end of the stamp's minute (or of its second, when the stamp carries seconds), so a file
+    written in that same minute or second does not count as later; a date-only stamp (hand-written)
+    counts as the end of its day. The parser has already refused a date or time that does not exist."""
+    if s.time and s.time.count(":") == 2:
+        return datetime.strptime(f"{s.date} {s.time}", "%Y-%m-%d %H:%M:%S") + timedelta(microseconds=999999)
     hhmm = s.time or "23:59"
     return datetime.strptime(f"{s.date} {hhmm}", "%Y-%m-%d %H:%M") + timedelta(seconds=59)
 

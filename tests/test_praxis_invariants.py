@@ -231,3 +231,23 @@ def test_no_commit_flag_when_nothing_unresolved_or_unchecked():
     links = {a.id: [] for a in rm.actions}
     links["a2"] = [Link("commit", "ab12cd3", "source", None)]   # not a git repo: unchecked, not flagged
     assert not any(f.startswith("commits not in this repo") for f in flags(rm, None, links=links, ledger_links={}))
+
+
+def test_commit_flag_skips_declared_and_session_tokens():
+    from praxis.links import Link
+    text = (ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 4")
+            .replace("#+TODO:", "#+NOT_COMMITS: deadbeef\n#+TODO:"))
+    rm = parse_roadmap(text)
+    links = {a.id: [] for a in rm.actions}
+    # deadbeef is declared; 0a1b2c3d is the session of the fixture's stamps; 1234567 is a real miss
+    entry_links = {"L1": [Link("commit", "deadbeef", "L1", False), Link("commit", "0a1b2c3d", "L1", False),
+                          Link("commit", "1234567", "L1", False)]}
+    out = flags(rm, None, links=links, ledger_links=entry_links)
+    assert "commits not in this repo: 1234567 (L1)" in out
+
+
+def test_no_false_done_rests_on_from_trace_name():
+    text = ROADMAP.replace("- source :: README release procedure\n- evidence :: branch x.y.z",
+                           "- source :: README release procedure; traces/a2-run.log\n- evidence :: branch x.y.z")
+    out = flags(parse_roadmap(text), None)
+    assert not any(f.startswith("a1: done rests on") for f in out)

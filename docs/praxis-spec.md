@@ -10,8 +10,13 @@ them, `manifesto/reality-first.org`.
 ## 1. The file: `ROADMAP.org`
 
 One file per repository, at its root, in the repository the work lives
-in. The CLI never writes it. Format version is `#+PRAXIS: 3`; the parser
-also accepts `2`, which differs only by the absence of `#+RECONTACT:`.
+in. The CLI writes the roadmap only through `append`, `set` and `link`, as
+described in section 3: it changes only the lines the command names,
+re-reads the result, and replaces the file atomically, or writes nothing.
+Every other change (clause text, titles, sources, new actions) is org text
+written by the skill or the signer. Format version is `#+PRAXIS: 4`; the parser
+also accepts `3`, which differs only by the absence of `#+NOT_COMMITS:`,
+and `2`, which also lacks `#+RECONTACT:`.
 
 ### Header
 
@@ -20,10 +25,11 @@ also accepts `2`, which differs only by the absence of `#+RECONTACT:`.
 #+SIGNER: <name>
 #+OPENED: <YYYY-MM-DD>
 #+CLOSED: <YYYY-MM-DD>              ; absent while open
-#+PRAXIS: 3                         ; required; 2 accepted
+#+PRAXIS: 4                         ; required; 2 and 3 accepted
 #+TODO: TODO STRT SIGNAL | DONE SKIP ; required, exactly this
 #+CHECK_TIMEOUT: <seconds>          ; optional, default 30; an integer
 #+RECONTACT: <command>              ; optional; needs #+PRAXIS: 3
+#+NOT_COMMITS: <token> <token> …    ; optional; needs #+PRAXIS: 4
 ```
 
 A file carrying `#+SETPOINT:` or a `* Status` section is a format-1
@@ -104,11 +110,12 @@ carrying `#+RECONTACT:` is a parse error naming the line.
 ### The stamp
 
 ```
-[YYYY-MM-DD( Www)?( HH:MM)?( [0-9a-f]{8})?]
+[YYYY-MM-DD( Www)?( HH:MM(:SS)?)?( [0-9a-f]{8})?]
 ```
 
 Date required; English three-letter weekday, time, and session optional,
-in that order. The session is the first eight characters of
+in that order. The time is `HH:MM` or `HH:MM:SS`, in every format version:
+seconds let two events in the same minute carry different stamps. The session is the first eight characters of
 `$CLAUDE_CODE_SESSION_ID`, which names the transcript file of the
 conversation that wrote the entry; the stamp is a pointer to a local
 trace, not a label. The skill writes full stamps on every entry and
@@ -180,7 +187,7 @@ violations, and free to change without a version bump:
 | `a<n>: unclosable check (<command>)` | the check names a `traces/` path that does not exist yet |
 | `a<n>: done stamp has no session` | the `done` stamp carries no session |
 | `a<n>: check never seen failing` | a `DONE` action no `gate result:` or `reverted to STRT:` entry names with a result other than `passed`, and no gate result names with `Check seen failing on:`. Weak by design: it catches a check never exercised to failure, not one that fails for the wrong reason |
-| `commits not in this repo: <sha> (<where>), …` | every commit-shaped token in `source`, `evidence` or ledger text that `git cat-file -e` cannot find here; `<where>` is `a<n> source`, `a<n> evidence` or `L<n>`; tokens after `sha256` are skipped. Permanent for a roadmap that cites another repository, which is the honest reading |
+| `commits not in this repo: <sha> (<where>), …` | every commit-shaped token in `source`, `evidence` or ledger text that `git cat-file -e` cannot find here; `<where>` is `a<n> source`, `a<n> evidence` or `L<n>`; tokens after `sha256` are skipped, and so are the tokens listed in `#+NOT_COMMITS:` and the sessions of the file's own stamps (ledger and `done`). Permanent for a roadmap that cites another repository, which is the honest reading |
 | `work since L<n>: <k> files changed after its stamp (<names>)` | files `git status --porcelain` lists whose modification time is later than the last ledger entry's stamp; a date-only stamp counts as its end of day; silent outside a git repository |
 | `recontact: <line>` | one per output line of the `#+RECONTACT:` command when it exits non-zero |
 
@@ -191,7 +198,8 @@ fed. The down-link is enforced by `no_source` and `dangling_link`; the
 up-link is derived and reported. An action's up-link path is the
 shortest path to a clause through two edges that already exist in the
 file: `Met by:` on a clause, and an action id named in another action's
-`source` (ranges like `a1-a4` expand). Only `source` counts; `evidence`,
+`source` (ranges like `a1-a4` expand; an id inside a `traces/` path or
+written `<name>#a12` is not a mention, see `context`). Only `source` counts; `evidence`,
 ledger text and clause prose are narrative. The path is computed on
 every call and never written. `reaches` in the JSON carries it.
 
@@ -290,42 +298,100 @@ its opening phrase and nothing else:
 
 | kind | entries whose text starts with |
 |---|---|
-| `machine` | `Recontact:`, `Recontact for`, `<ids> reverted to STRT:`, `<ids> gate result:`, `Chain stopped under`, `Correction to L`, `Orient inside act` |
-| `signer` | everything else, including `started:` and `started under` (they record the signer's intent and prior), `Chained act authorized:`, `Closed:`, and every `decide` entry |
+| `machine` | `Recontact:`, `Recontact for`, `<ids> reverted to STRT:`, `<ids> gate result:`, `a<n> started under`, `Chain stopped under`, `Correction to L`, `Orient inside act` |
+| `signer` | everything else, including `started:` (it records the signer's intent and prior), `Chained act authorized:`, `Closed:`, and every `decide` entry. `started under` is a machine entry: inside a chain it copies the authorization's intent and prior, and the authorization stays the signer's |
 
 A phrase misspelled is an entry misclassified.
 
 ## 3. The CLI
 
-`praxis` is Python 3.9 or later, standard library only. It never writes
-the roadmap. Every subcommand takes `--path FILE` to name the roadmap
+`praxis` is Python 3.9 or later, standard library only. It writes the
+roadmap only with `append`, `set` and `link` (below). Every subcommand takes `--path FILE` to name the roadmap
 explicitly; the root is that file's directory. Exit codes: 0; 1 when at
-least one violation stands (`status` only); 2 for a missing file, a
-parse error (the message carries `file:line: message`), or an unknown
-id.
+least one violation stands (`status`), a disagreement stands (`diff`), a
+network command is uncovered (`arms`) or a single check fails (`check`);
+2 for a missing file, a parse error (the message carries `file:line:
+message`), an unknown id, or a write that wrote nothing; `capture` exits
+with its command's code.
 
 ```
-praxis status [--json] [--no-checks] [--no-recontact] [--color auto|always|never]
-praxis check <a<n>>
-praxis ledger [L<n>] [--last N] [--for a<n>] [--signer | --machine] [--color …]
-praxis context <id>... [--no-checks] [--width N] [--color …]
-praxis stamp
+praxis status [--json] [--no-ledger] [--no-checks] [--no-recontact] [--color auto|always|never]
+praxis diff [--json] [--no-recontact] [--color …]
+praxis check <a<n>> [--at COMMIT]
+praxis arms
+praxis ledger [L<n>] [--last N] [--for a<n>] [--grep REGEX] [--signer | --machine] [--color …]
+praxis context <id>... [--brief] [--signer] [--no-checks] [--width N] [--color …]
+praxis stamp [--entry]
+praxis append [<text>]
+praxis set <a<n>> <STATE> [--evidence TEXT] [--done] [--entry TEXT]
+praxis link <a<n>> <C<n>>
+praxis capture <a<n>> --slug NAME -- <command>
 praxis checkpoint [--no-checks] [--color …]
 ```
 
 **`status`** parses the file, runs the recontact hook if any, runs every
 check, and prints the table view or, with `--json`, the document below.
-`--no-checks` runs nothing and reports `result: null`. Colour only on a
+`--no-checks` runs nothing and reports `result: null`. `--no-ledger`,
+with `--json`, prints `"ledger": null` in place of the entries; the flags
+are still computed on the whole ledger. Colour only on a
 terminal by default, honouring `NO_COLOR`; JSON is never coloured.
 
+**`diff`** runs the hook and the checks as `status` does and prints only
+the actions whose state the result does not support, in file order:
+`TODO` or `STRT` with `passed` (expected `DONE`), `DONE` with any other
+result (expected `STRT`); `SIGNAL` and `SKIP` never appear. One line per
+action: id, state, result, `→` the expected state, title; with `--json`
+a list of `{id, state, result, expected}`. A recontact that exits
+non-zero prints its lines first, as `recontact: <line>`. Exit 0 when
+nothing disagrees, 1 when something does, 2 on error.
+
 **`check a<n>`** runs one action's check and prints its result and
-output.
+output. With `--at COMMIT` it runs the check in a temporary detached
+worktree of that commit, removed afterwards, from the roadmap's directory
+inside it (as a plain check runs), and prints `a<n> at <sha>:`
+before the result: the way to see a check fail on a known-bad state
+(`Check seen failing on:`). `traces/` and `ROADMAP.org` of the current
+tree are linked in when the commit does not carry them; other untracked
+files are absent, and a package installed in editable mode still imports
+the current tree's code, so `--at` reads git objects and files faithfully,
+not the behaviour of installed code. Outside a git work tree, or with a
+name that is no commit, it exits 2.
+
+**`arms`** reads the text of every check and lists the commands that
+reach the network without the `#+RECONTACT:` script declaring them. A
+check that goes on the network depends on paths that are not the work (a
+token, a VPN, a remote); when one closes, the check fails and reads like
+a regression, and the hook protects only the paths it declares, one line
+each: `# covers: <tool> [<sub-command>…]`, a prefix of the command
+(`# covers: aws` covers `aws glue get-table`). Each simple command of a
+check (split on `&&`, `||`, `|`, `;`, `&`, `!`, braces and subshells,
+with `$(…)` bodies read as commands, `${…}` expansions skipped, and the
+command behind a wrapper read in its place: `timeout`, `env`, `xargs`,
+`nice`, `sudo`, `command`, `exec`, `nohup`, `time`, `uv run`) falls in
+one of three classes. *Local*: system and text tools, shell builtins,
+interpreters and build tools (`python`, `python3`, `pytest`, `uv`, `pip`,
+`make`, `sh`, `bash`, `node`, `npm`, …), `praxis` and `logos`, any path
+(`./x`, `.venv/bin/python`, `traces/x.sh`), `git` with a sub-command that
+stays here, and functions defined in the same check. *Network*: `curl`,
+`wget`, `ssh`, `scp`, `sftp`, `rsync`, `nc`, `ncat`, `telnet`, `ftp`,
+`aws`, `gcloud`, `gsutil`, `az`, `gh`, `glab`, `kubectl`, `helm`,
+`terraform`, `docker pull|push|login`, and `git
+fetch|pull|push|clone|ls-remote|remote|submodule`. *Unknown*: everything
+else, listed apart and never failing. Output: `uncovered network:` with
+one `a<n>: <tool> [<sub>]` line each, or `no uncovered network command`,
+then `unknown:` lines if any. Exit 0 when no network command is
+uncovered, 1 otherwise, 2 on error. It reads text only: a script or an
+interpreter that goes on the network by itself is not seen.
 
 **`ledger`** prints the ledger as written, one entry per line with
 continuation lines folded, and runs no checks. Any filter prints first
 how many entries of the whole it hid, `(k of n entries not shown)`, so a
 subset is never mistaken for the record. `--signer` and `--machine`
-filter by kind.
+filter by kind. `--for a<n>` keeps the entries that mention the action, by
+the rule of mentions under `context`. `--grep REGEX` keeps the entries
+whose text matches the Python regular expression, ignoring case; a pattern
+that does not compile exits 2. Filters apply in the order id, `--for`,
+kind, `--grep`, `--last`.
 
 **`context`** prints the neighbourhood of one or more ids (`a<n>`,
 `C<n>`, `L<n>`) one hop out, as one merged view in four bands separated
@@ -337,16 +403,82 @@ what it rests on; where a band mixes directions a relation word sits
 right-aligned (`met by a10`, `cited by L3`, `names a10`). Connections
 are `Met by:`, the down-links, and mentions: any bare `a<n>`, `C<n>` or
 `L<n>` in a clause's text, an action's `source` or `evidence`, or a
-ledger entry's text, ranges expanded. A mention that names nothing
+ledger entry's text, ranges expanded. An id inside a `traces/…` path is a
+file name, not a mention; an id written `<name>#a12` (`<name>` made of
+`[A-Za-z0-9._-]`) names another roadmap's action, clause or entry: it is
+not a mention of this file and shows among the grounds as `other roadmap`.
+The rest of a `source` or `evidence` that is no reference shows as `text`.
+`--brief` draws each ledger entry on one line, cut to the width with `…`.
+`--signer` narrows the ledger band to the signer's entries, plus, for
+each action in the view, the last machine entry that names it, plus every
+`Correction to L<n>` whose `L<n>` is kept; by default the band is full,
+and the skill reads the full band when it acts. A mention that names nothing
 prints `MISSING`; it is not a violation. Checks run only for the actions
 shown.
 
-**`stamp`** prints the stamp of this instant from the clock and
+**`stamp`** prints the stamp of this instant, to the second, from the clock and
 `$CLAUDE_CODE_SESSION_ID`, never from a model. With the variable unset
 it prints a stamp without a session and `no session` on stderr, exit 0.
 It reads no file. One event, one stamp: a gate result entry and the
 `done` field it justifies carry the same stamp; two writes at different
 moments carry different ones.
+
+**`stamp --entry`** reads the roadmap and prints the next ledger id before
+the stamp, `L<n> [stamp]`, the two things an entry needs.
+
+**The writes.** `append`, `set` and `link` are the only commands that
+write the roadmap. Each reads the file as it is on disk, line endings
+kept, changes only the lines it names, re-reads the result with the
+parser, checks that the file on disk is still the text it read, and
+replaces the file atomically (a temporary file in the same directory,
+then a rename; the file's mode is kept). If the result would not parse,
+or the file changed meanwhile, it writes nothing and exits 2. The only
+text a write adds of its own is the id `L<n>`, the stamp (to the second,
+from the clock and `$CLAUDE_CODE_SESSION_ID`), the state word and the
+field keys; the rest comes from the caller. No write runs a check: the
+skill calls `set … DONE` after the gate, and a `DONE` written without a
+passing check is the violation `done_without_passing_check` on the next
+`status`. After writing, each prints the lines it wrote and then every
+violation that can be read without running checks, as `violation: a<n>:
+<code>`; it never refuses a write because of one. Exit 0 when written.
+
+**`append [<text>]`** adds one ledger entry, `- L<n> [stamp] <text>`, on
+one line after the last entry and its continuation lines, before any
+trailing blank or comment line; newlines in the text become spaces. The
+text comes from the argument or, when absent, from stdin. An empty text,
+or a text that already starts with `L<n> [`, exits 2.
+
+**`set a<n> <STATE>`** changes the state word in the action's heading
+(`TODO`, `STRT`, `SIGNAL`, `DONE` or `SKIP`). `--evidence TEXT` writes the
+`evidence` field, replacing it with its continuation lines, or creating
+it; `--done` writes `- done :: [stamp]` the same way; `--entry TEXT` also
+appends a ledger entry as `append` does. The `done` field and the entry
+carry one stamp: one event, one stamp. A missing field goes after the
+last present field that precedes it in the order `source`, `evidence`,
+`check`, `done`, else right under the heading, and inside the block,
+before any blank line that ends it. `set` never removes a field: a
+revert to `STRT` leaves `done` where it is. It checks no rule between
+states; the violations that result are printed. An unknown action exits
+2.
+
+**`link a<n> C<n>`** adds the action at the end of the clause's `Met by:`
+list, on the clause's last line, or adds ` Met by: a<n>` at the end of that
+line when the clause has none. An action already listed writes nothing
+and exits 0; an unknown action or clause exits 2. It writes no ledger
+entry: a change to the setpoint is a `decide` entry, which the caller
+appends.
+
+**`capture a<n> --slug NAME -- <command>`** runs the command with
+`sh -c` from the roadmap's directory (the words after `--` joined by
+spaces, so a pipeline passed as one quoted word keeps its pipes), stdout
+and stderr together, with no timeout, and writes
+`traces/<a<n>>-<NAME>-<YYYY-MM-DD>.log`: first line `# captured
+<YYYY-MM-DD> for a<n>: <command>`, then the output, last line `# exit
+<code>`. It never overwrites: an existing name gets `-2`, `-3`, … before
+`.log`. It creates `traces/` if missing and never touches the roadmap.
+It prints the path and exits with the command's code; an unknown
+action, a `NAME` not made of `[A-Za-z0-9._-]`, or no command exits 2 and
+writes nothing.
 
 **`checkpoint`** prints, never writes, the mechanical half of a
 checkpoint document: for each clause in file order, then each action in
@@ -362,7 +494,7 @@ and is not resolved by the CLI.
 
 ```json
 {
-  "path": "ROADMAP.org", "branch": "main", "format": 3,
+  "path": "ROADMAP.org", "branch": "main", "format": 4,
   "title": "…", "signer": "…", "opened": "YYYY-MM-DD", "closed": null,
   "setpoint": [
     {"id": "C1", "text": "…", "met_by": ["a5"], "met": true}
@@ -397,6 +529,7 @@ and is not resolved by the CLI.
 - `links` lists the down-links found in `source` and `evidence`
   (`commit`, `trace`, `ledger`), each with `resolved` true, false, or
   null when not checkable here.
+- `ledger` is `null` with `--no-ledger`.
 - `recontact` is `null` when the header has no hook, otherwise
   `{"command": "…", "exit": 0, "lines": []}`.
 - `flags` is the list the table prints, computed once so that the skill

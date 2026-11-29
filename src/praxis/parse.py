@@ -8,7 +8,7 @@ from .model import (ACCEPTED_FORMATS, DEFAULT_TIMEOUT, FIELD_KEYS, STATES, TODO_
 SECTIONS = ("Setpoint", "Actions", "Ledger")
 FORMAT1_SECTIONS = ("Status", "Remains")
 REQUIRED_HEADERS = ("TITLE", "SIGNER", "OPENED", "PRAXIS", "TODO")
-FORMAT1_MSG = "format 1 file ({what}); praxis reads formats 2 and 3, convert it"
+FORMAT1_MSG = "format 1 file ({what}); praxis reads formats 2, 3 and 4, convert it"
 _HEADER_RE = re.compile(r"^#\+([A-Z_]+):\s*(.*?)\s*$")
 _SECTION_RE = re.compile(r"^\*\s+(.+?)\s*$")
 _ACTION_RE = re.compile(r"^\*\*\s+(.*?)\s*$")
@@ -16,17 +16,17 @@ _FIELD_RE = re.compile(r"^- (\w+) ::(?:\s(.*))?$")
 _CLAUSE_RE = re.compile(r"^- (C\d+) ::\s*(.*)$")
 _MET_BY_RE = re.compile(r"\s*Met by:\s*((?:a\d+\s*)+)$")
 _LEDGER_RE = re.compile(r"^- (L\d+) \[([^\]]*)\]\s*(.*)$")
-_STAMP_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?: ([A-Z][a-z]{2}))?(?: (\d{2}:\d{2}))?(?: ([0-9a-f]{8}))?$")
+_STAMP_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?: ([A-Z][a-z]{2}))?(?: (\d{2}:\d{2}(?::\d{2})?))?(?: ([0-9a-f]{8}))?$")
 _ACTION_ID_RE = re.compile(r"^a\d+$")
 
 
 def parse_stamp(inner: str, line: int, path: str) -> Stamp:
     m = _STAMP_RE.match(inner.strip())
     if not m:
-        raise ParseError(line, f"bad stamp [{inner}] (expected YYYY-MM-DD, optional weekday Www, HH:MM, 8-hex session, in that order)", path)
+        raise ParseError(line, f"bad stamp [{inner}] (expected YYYY-MM-DD, optional weekday Www, HH:MM or HH:MM:SS, 8-hex session, in that order)", path)
     date, _weekday, hhmm, _session = m.groups()
     try:
-        datetime.strptime(f"{date} {hhmm or '00:00'}", "%Y-%m-%d %H:%M")
+        datetime.strptime(f"{date} {hhmm or '00:00'}", "%Y-%m-%d %H:%M:%S" if hhmm and hhmm.count(":") == 2 else "%Y-%m-%d %H:%M")
     except ValueError:
         raise ParseError(line, f"bad stamp [{inner}] (date or time does not exist)", path)
     return Stamp(*m.groups())
@@ -75,11 +75,14 @@ def parse_roadmap(text: str, path: str = "ROADMAP.org") -> Roadmap:
             raise ParseError(1, f"missing required header #+{key}:", path)
     accepted = tuple(str(v) for v in ACCEPTED_FORMATS)
     if headers["PRAXIS"] not in accepted:
-        raise ParseError(1, f"unsupported #+PRAXIS: {headers['PRAXIS']} (this praxis reads formats {' and '.join(accepted)})", path)
+        raise ParseError(1, f"unsupported #+PRAXIS: {headers['PRAXIS']} (this praxis reads formats {', '.join(accepted[:-1])} and {accepted[-1]})", path)
     version = int(headers["PRAXIS"])
     recontact = headers.get("RECONTACT") or None
     if recontact and version < 3:
         raise ParseError(header_lines["RECONTACT"], "#+RECONTACT: needs #+PRAXIS: 3", path)
+    not_commits = tuple(headers.get("NOT_COMMITS", "").split())
+    if "NOT_COMMITS" in headers and version < 4:
+        raise ParseError(header_lines["NOT_COMMITS"], "#+NOT_COMMITS: needs #+PRAXIS: 4", path)
     if headers["TODO"] != TODO_LINE:
         raise ParseError(1, f"#+TODO: must be exactly '{TODO_LINE}', got {headers['TODO']!r}", path)
     for name in SECTIONS:
@@ -97,7 +100,7 @@ def parse_roadmap(text: str, path: str = "ROADMAP.org") -> Roadmap:
 
     header = Header(title=headers["TITLE"], signer=headers["SIGNER"], opened=headers["OPENED"],
                     closed=headers.get("CLOSED") or None, check_timeout=timeout,
-                    format=version, recontact=recontact)
+                    format=version, recontact=recontact, not_commits=not_commits)
     rm = Roadmap(path=path, header=header)
     rm.clauses = _parse_setpoint(sections["Setpoint"], path)
     rm.actions = _parse_actions(sections["Actions"], path)

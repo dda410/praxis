@@ -68,7 +68,7 @@ At the end there is a file, `ROADMAP.org`, and a folder, `traces/`:
 #+TITLE: greet 0.2.0 — roadmap
 #+SIGNER: Your Name
 #+OPENED: 2026-11-16
-#+PRAXIS: 3
+#+PRAXIS: 4
 #+TODO: TODO STRT SIGNAL | DONE SKIP
 
 * Setpoint

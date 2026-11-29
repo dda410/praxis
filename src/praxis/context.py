@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .links import mentions, text_ground, text_links
+from .links import external_refs, mentions, text_ground, text_links
 
 ID_RE = re.compile(r"^(a|C|L)\d+$")
 KIND = {"a": "action", "C": "clause", "L": "ledger"}
@@ -78,14 +78,17 @@ class _Band:
 def _ground(kind: str, ref: str, resolved: bool | None) -> Line:
     if kind == "trace":
         status = "missing" if resolved is False else "unresolved" if resolved is None else "ok"
+    elif kind == "external":  # another roadmap's id: never resolved from here
+        status = "unresolved"
     else:  # commit: unresolved when git cannot find it (other repositories are legitimate)
         status = "ok" if resolved else "unresolved"
     return Line(ref, kind, status, body=ref)
 
 
-def build_context(doc: dict, focuses: str | list[str], root: Path | None = None) -> Context:
+def build_context(doc: dict, focuses: str | list[str], root: Path | None = None, signer: bool = False) -> Context:
     """The union of the neighbourhoods of one or more ids; a line shared by several foci appears
-    once with every relation word. Raises KeyError when an id is not in the document."""
+    once with every relation word. Raises KeyError when an id is not in the document.
+    `signer=True` narrows the ledger band (docs/praxis-spec.md, section 3, context --signer)."""
     ids = [focuses] if isinstance(focuses, str) else list(dict.fromkeys(focuses))
     clauses = _Band("clause", doc["setpoint"])
     actions = _Band("action", doc["actions"])
@@ -137,6 +140,9 @@ def build_context(doc: dict, focuses: str | list[str], root: Path | None = None)
                     ledger.add(e["id"], f"names {focus}")
             for l in a["links"]:
                 ground(l["kind"], l["ref"], l["resolved"])
+            for f in ("source", "evidence"):
+                for ref in external_refs(a.get(f) or ""):
+                    ground("external", ref, None)
             text = text_ground(a, strip_mentions=True)
             if text:
                 ctx.grounds.append(Line(f"text:{focus}", "text", "unresolved", body=text))
@@ -169,7 +175,32 @@ def build_context(doc: dict, focuses: str | list[str], root: Path | None = None)
                 ground(l.kind, l.ref, l.resolved)
 
     ctx.clauses, ctx.actions, ctx.ledger = clauses.sorted(), actions.sorted(), ledger.sorted()
+    if signer:
+        ctx.ledger = _signer_band(ctx, doc, ledger)
     return ctx
+
+
+_CORRECTION_TARGET_RE = re.compile(r"^Correction to (L\d+):")
+
+
+def _signer_band(ctx: Context, doc: dict, ledger: "_Band") -> list[Line]:
+    """The signer's entries of the band; for each action in the view, the last machine entry that
+    names it; and every `Correction to L<n>` of the whole ledger whose L<n> is kept. A correction
+    stays beside the entry it corrects, so the narrowed view never shows an error without its fix."""
+    keep = {l.id for l in ctx.ledger if l.status == "missing" or (l.data.get("kind") or "signer") == "signer"}
+    for a in ctx.actions:
+        naming = [e["id"] for e in doc["ledger"] if e.get("kind") == "machine" and a.id in mentions(e["text"])]
+        if naming:
+            keep.add(naming[-1])
+    for e in doc["ledger"]:
+        m = _CORRECTION_TARGET_RE.match(e["text"])
+        if m and m.group(1) in keep:
+            keep.add(e["id"])
+            ledger.add(e["id"], f"corrects {m.group(1)}")
+    for e in doc["ledger"]:
+        if e["id"] in keep and e["id"] not in ledger.lines:
+            ledger.add(e["id"], "last machine entry")
+    return [l for l in ledger.sorted() if l.id in keep]
 
 
 # ---- terminal view ----
@@ -180,7 +211,7 @@ RULE = "═"
 INDENT = 5                     # continuation lines sit under the text, past the id column
 GROUND_WORDS = {("trace", "ok"): "exists", ("trace", "missing"): "MISSING", ("trace", "unresolved"): "unchecked",
                 ("commit", "unresolved"): "not in this repo",
-                ("text", "unresolved"): "text the CLI cannot resolve"}
+                ("external", "unresolved"): "other roadmap", ("text", "unresolved"): "text"}
 
 
 def _stamp(d: dict | None) -> str:
@@ -263,10 +294,17 @@ def _action_line(o: _Out, l: Line) -> None:
             o.field("flags", " ".join(a["violations"]), RED)
 
 
-def _ledger_line(o: _Out, l: Line) -> None:
+def _ledger_line(o: _Out, l: Line, brief: bool = False) -> None:
     if l.status == "missing":
         return _missing(o, l)
-    o.entry(_id(l) + [(_stamp(l.data) + " ", DIM)], l.data["text"], " · ".join(l.relations))
+    prefix = _id(l) + [(_stamp(l.data) + " ", DIM)]
+    right = " · ".join(l.relations)
+    if not brief:
+        return o.entry(prefix, l.data["text"], right)
+    # one line, cut to the width with "…": the whole entry is one `praxis ledger L<n>` away
+    room = max(o.width - len("".join(t for t, _ in prefix)) - (len(right) + 2 if right else 0), 10)
+    text = " ".join(l.data["text"].split())
+    o.entry(prefix, text if len(text) <= room else text[:room - 1] + "…", right)
 
 
 def _ground_lines(o: _Out, grounds: list[Line]) -> None:
@@ -286,15 +324,20 @@ def _ground_lines(o: _Out, grounds: list[Line]) -> None:
         if l.kind == "commit" and l.status != "ok":
             one(l)
     for l in grounds:
+        if l.kind == "external":
+            one(l)
+    for l in grounds:
         if l.kind == "text":
             one(l)
 
 
-def context_view(ctx: Context, color: bool = False, width: int = 100) -> str:
-    """Layout A: bands in the chain's order, separated by rules, empty bands dropped."""
+def context_view(ctx: Context, color: bool = False, width: int = 100, brief: bool = False) -> str:
+    """Layout A: bands in the chain's order, separated by rules, empty bands dropped. `brief` draws
+    each ledger entry on one line cut to the width."""
     o = _Out(color, width)
     o.rule()
-    for lines, draw in ((ctx.clauses, _clause_line), (ctx.actions, _action_line), (ctx.ledger, _ledger_line)):
+    ledger_line = (lambda out, l: _ledger_line(out, l, brief=True)) if brief else _ledger_line
+    for lines, draw in ((ctx.clauses, _clause_line), (ctx.actions, _action_line), (ctx.ledger, ledger_line)):
         if lines:
             for l in lines:
                 draw(o, l)

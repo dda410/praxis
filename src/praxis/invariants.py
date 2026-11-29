@@ -114,14 +114,18 @@ def flags(roadmap: Roadmap, results: dict[str, CheckResult] | None = None,
             out.append(f"{a.id}: unclosable check ({a.check})")
         if a.done is not None and a.done.session is None:
             out.append(f"{a.id}: done stamp has no session")
+    # tokens declared in #+NOT_COMMITS:, and the sessions of the file's own stamps, are not commits
+    skip = set(roadmap.header.not_commits)
+    skip |= {e.stamp.session for e in roadmap.ledger if e.stamp.session}
+    skip |= {a.done.session for a in roadmap.actions if a.done is not None and a.done.session}
     places: dict[str, list[str]] = {}
     for a in roadmap.actions:
         for l in (links or {}).get(a.id, []):
-            if l.kind == "commit" and l.resolved is False:
+            if l.kind == "commit" and l.resolved is False and l.ref not in skip:
                 places.setdefault(l.ref, []).append(f"{a.id} {l.field}")
     for e in roadmap.ledger:
         for l in (ledger_links or {}).get(e.id, []):
-            if l.kind == "commit" and l.resolved is False:
+            if l.kind == "commit" and l.resolved is False and l.ref not in skip:
                 places.setdefault(l.ref, []).append(e.id)
     if places:
         out.append("commits not in this repo: " + ", ".join(f"{sha} ({', '.join(where)})" for sha, where in places.items()))

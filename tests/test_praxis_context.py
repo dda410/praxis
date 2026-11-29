@@ -156,7 +156,9 @@ def test_view_missing_and_grounds(tmp_path: Path):
     assert "L9   MISSING" in out and "a99  MISSING" in out
     trace = next(l for l in out.splitlines() if l.startswith("traces/gone.csv"))
     assert trace.endswith("MISSING")
-    assert '"first; setpoint; verbal 2026-09-03"' in out and "text the CLI cannot resolve" in out
+    assert '"first; setpoint; verbal 2026-09-03"' in out and "text the CLI cannot resolve" not in out
+    prose = next(l for l in out.splitlines() if l.startswith('"first; setpoint'))
+    assert prose.endswith(" text")
     out_l2 = _view(tmp_path, "L2", width=100)
     assert "ab12cd3" in out_l2 and "not in this repo" in out_l2
 
@@ -226,7 +228,7 @@ def test_view_groups_resolved_commits_after_traces(tmp_path: Path):
     assert grounds[1].startswith("traces/ok.log") and grounds[1].endswith("exists")
     assert grounds[2].startswith(f"{shas[0]}  {shas[1]}") and grounds[2].endswith("commits in this repo")
     assert grounds[3].startswith("f00dfa1") and grounds[3].endswith("not in this repo")
-    assert grounds[4].startswith('"') and grounds[4].endswith("text the CLI cannot resolve")
+    assert grounds[4].startswith('"') and grounds[4].endswith(" text")
 
 
 def test_same_commit_cited_short_and_long_is_one_ground(tmp_path: Path):
@@ -243,3 +245,46 @@ def test_same_commit_cited_short_and_long_is_one_ground(tmp_path: Path):
     doc = to_dict(rm, None, violations(rm, None, links), "x.y.z", links)
     commits = [g for g in build_context(doc, "a7", tmp_path).grounds if g.kind == "commit"]
     assert [g.id for g in commits] == [full[:7]]
+
+
+def test_context_shows_other_roadmap_ground(tmp_path: Path):
+    text = TEXT.replace("- evidence :: verbal 2026-09-03; a99\n", "- evidence :: verbal 2026-09-03; other-project#a12\n")
+    make_repo(tmp_path, text)
+    rm = parse_roadmap(text, path="ROADMAP.org")
+    links = all_links(rm, tmp_path)
+    doc = to_dict(rm, None, violations(rm, None, links), "x.y.z", links)
+    from praxis.context import context_view
+    out = context_view(build_context(doc, "a7", tmp_path), width=100)
+    line = next(l for l in out.splitlines() if l.startswith("other-project#a12"))
+    assert line.endswith("other roadmap")
+    assert "a12" not in [l.split()[0] for l in out.splitlines() if l.strip()]
+
+
+# ---- a48 L117-1 and P-B1: context --signer, context --brief ----
+
+SIGNER_TEXT = ROADMAP.rstrip("\n") + (
+    "\n- L3 [2026-09-04 Thu 10:00 0a1b2c3d] a2 gate result: failed. the parser tests fail.\n"
+    "- L4 [2026-09-04 Thu 10:05 0a1b2c3d] a2 reverted to STRT: check failed. same.\n"
+    "- L5 [2026-09-04 Thu 10:10 0a1b2c3d] Correction to L2: the staged parser was the second one.\n")
+
+
+def _signer_doc() -> dict:
+    rm = parse_roadmap(SIGNER_TEXT, path="ROADMAP.org")
+    return to_dict(rm, None, violations(rm, None, {}), "x.y.z", {})
+
+
+def test_context_default_is_full():
+    assert [l.id for l in build_context(_signer_doc(), "a2").ledger] == ["L2", "L3", "L4"]
+
+
+def test_context_signer_keeps_signer_last_machine_and_corrections():
+    ctx = build_context(_signer_doc(), "a2", signer=True)
+    assert [l.id for l in ctx.ledger] == ["L2", "L4", "L5"]
+
+
+def test_context_brief_one_line_per_entry():
+    from praxis.context import context_view
+    out = context_view(build_context(_signer_doc(), "a2"), width=60, brief=True)
+    ledger_lines = [l for l in out.splitlines() if l[:2] in ("L2", "L3", "L4")]
+    assert len(ledger_lines) == 3
+    assert all(len(l) <= 60 for l in ledger_lines) and any("…" in l for l in ledger_lines)

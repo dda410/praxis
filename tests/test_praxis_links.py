@@ -153,3 +153,20 @@ def test_resolve_commits_outside_git_is_none_for_every_sha(tmp_path: Path):
     from praxis.links import resolve_commits
     assert resolve_commits(tmp_path, ["deadbee1"]) == {"deadbee1": None}
     assert resolve_commits(tmp_path, []) == {}
+
+
+# ---- a48 W-B1 and voce 8: what counts as a mention ----
+
+def test_mentions_skip_trace_paths():
+    from praxis.links import mentions
+    assert mentions("see traces/a28-scelta-2026-11-27.txt and a5") == ["a5"]
+
+
+def test_mentions_skip_other_roadmap_refs():
+    from praxis.links import mentions
+    assert mentions("other-project#a12 and L3") == ["L3"]
+
+
+def test_external_refs():
+    from praxis.links import external_refs
+    assert external_refs("x other-project#a12, logos#L16; a3; logos#L16") == ["other-project#a12", "logos#L16"]

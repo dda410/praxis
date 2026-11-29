@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 from .invariants import clause_met, flags, summary, uplinks
-from .links import Link
+from .links import Link, mentions
 from .model import CheckResult, LedgerEntry, Roadmap, Stamp
 from .phrases import entry_kind
 
@@ -95,22 +95,54 @@ def table_view(doc: dict, color: bool = False) -> str:
     return "\n".join(lines)
 
 
+def diff_rows(doc: dict) -> list[dict]:
+    """Actions whose state the check result does not support, in file order (docs/praxis-spec.md,
+    section 3, diff): TODO or STRT with `passed` (expected DONE), DONE with anything but `passed`
+    (expected STRT). SIGNAL and SKIP never appear; actions without a result (checks not run) neither."""
+    rows = []
+    for a in doc["actions"]:
+        if a["result"] is None:
+            continue
+        if a["state"] in ("TODO", "STRT") and a["result"] == "passed":
+            expected = "DONE"
+        elif a["state"] == "DONE" and a["result"] != "passed":
+            expected = "STRT"
+        else:
+            continue
+        rows.append({"id": a["id"], "state": a["state"], "result": a["result"], "expected": expected, "title": a["title"]})
+    return rows
+
+
+def diff_view(rows: list[dict], color: bool = False) -> str:
+    def paint(text: str, code: str | None) -> str:
+        return f"{code}{text}{RESET}" if color and code else text
+    lines = []
+    for r in rows:
+        state = paint(r["state"], STATE_COLORS.get(r["state"])) + " " * (7 - len(r["state"]))
+        result = paint(r["result"], RESULT_COLORS.get(r["result"])) + " " * (11 - len(r["result"]))
+        lines.append(f"{r['id']:<4} {state} {result} → {r['expected']:<5} {r['title']}")
+    return "\n".join(lines) if lines else "no disagreement between states and checks"
+
+
 def format_stamp(s: Stamp) -> str:
     return "[" + " ".join(p for p in (s.date, s.weekday, s.time, s.session) if p) + "]"
 
 
 def select_ledger(entries: list[LedgerEntry], last: int | None = None, entry_id: str | None = None,
-                  for_action: str | None = None, kind: str | None = None) -> tuple[list[LedgerEntry], int]:
+                  for_action: str | None = None, kind: str | None = None,
+                  grep: str | None = None) -> tuple[list[LedgerEntry], int]:
     """Filter the ledger; returns (kept entries, how many of the whole were hidden).
     `kind` is "signer" or "machine" (docs/praxis-spec.md, section 2: decided by the fixed phrase alone)."""
     kept = entries
     if entry_id is not None:
         kept = [e for e in kept if e.id == entry_id]
     if for_action is not None:
-        word = re.compile(rf"(?<![A-Za-z0-9]){re.escape(for_action)}(?![A-Za-z0-9])")
-        kept = [e for e in kept if word.search(e.text)]
+        kept = [e for e in kept if for_action in mentions(e.text)]
     if kind is not None:
         kept = [e for e in kept if entry_kind(e.text) == kind]
+    if grep is not None:
+        rx = re.compile(grep, re.IGNORECASE)   # re.error is the caller's to report
+        kept = [e for e in kept if rx.search(e.text)]
     if last is not None and last < len(kept):
         kept = kept[len(kept) - last:]
     return kept, len(entries) - len(kept)
