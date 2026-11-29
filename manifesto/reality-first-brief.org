@@ -4,92 +4,175 @@
 
 This is the brief of [[https://dimitri.ai/reality-first/manifesto][the Reality First manifesto]].
 
-Reality First is a way of working with AI on anything you will have to
-answer for: a case, a contract, a project, a study. What actually
-happened is recorded, and that record outranks every plan and summary
-built on it. A machine does the recording and the summarising. The
-judgment and the signature stay with you.
+Reality First is a working practice for organizing any work that accumulates
+against a reality and must be answered for: a research program, a long
+engineering effort, a commissioned delivery. It revolves around three things:
+the *digital traces* the work leaves behind; the *automation* (today, language
+models) that can absorb almost every cost of keeping those traces honest; and
+the *judgment* you keep reliable by staying in contact with reality.
 
 * The problem
 
 Three failures motivate the practice. Two are old; the third is new.
 
-Faithful records of work die from friction. The lab notebook decays
-into "we tried some stuff, it didn't work." The journal stops the day
-it becomes a chore. Writing down what happened competes with the work,
-and the work wins.
+Faithful records of work die from friction. The lab notebook decays into "we
+tried some stuff, it didn't work." The journal stops the day it becomes a chore.
+Writing down what happened competes with the work, and the work wins.
 
-Every plan begins as a faithful account and then silently stops being
-one. Reality moves, and the plan is tidied where it should be redrawn.
-A plan that has drifted is worse than no plan, because it still
-carries authority.
+Every plan begins as a faithful account and then silently stops being one.
+Reality moves, and the plan is kept where it should be redrawn. A plan that has
+drifted is worse than no plan, because it still carries authority.
 
-Language models can absorb the first cost almost entirely. They can
-also, for the first time, absorb the judgment, fluently enough that
-the difference is invisible on the page. Left to itself, an agent
-takes the decisions without saying so, and stops to ask only when it
-lacks the information or the permission to continue. The human gets
-the snags of execution, and the machine keeps the judgment.
+Language models can absorb the first cost almost entirely. They can also, for
+the first time, absorb the judgment, fluently enough that the difference is
+invisible on the page. This introduces the third failure: left to itself, an
+agent takes the decisions without saying so, and stops to ask only when it lacks
+the information or the permission to continue. The human gets the problems of
+execution, and the machine keeps the judgment.
 
 * Two principles
 
-1. *Representations are answerable to traces.* The explorer's rule: the
-   chart is always redrawn from the coastline, never the coastline
-   "corrected" to match the chart. A signed contract, a test result, a
-   measurement are traces of what happened. Plans, summaries and to-do
-   lists are charts: built on the traces, rebuilt from them, and
-   overruled by them where the two disagree.
-2. *One node is non-delegable.* Ask of any task: if someone else did it
-   and the result were identical, would it be worth the same? Clean
-   dishes, yes. A marathon run in your name, no. Drafting, searching,
-   formatting and summarising are dishes. Choosing what to do, and
-   signing that it was done right, are the marathon.
+1. *Representations are answerable to traces.* The explorer's rule: the chart is
+   always redrawn from the coastline, never the coastline "corrected" to match
+   the chart. A signed contract, a test result, a measurement are traces of what
+   happened. Plans, summaries and to-do lists are charts: built on the traces,
+   rebuilt from them, and overruled by them where the two disagree.
+2. *One node is non-delegable.* Ask of any task: if someone else did it and the
+   result were identical, would it be worth the same? Clean dishes, yes. A
+   marathon run in your name, no. Drafting, searching, formatting and
+   summarising are dishes. Choosing what to do, and signing that it was done
+   right, are the marathon.
 
-Each principle alone already exists. A thermostat runs the first
-perfectly: it re-reads the room and corrects itself, and no one
-answers for it. A notarised statement runs the second: an account
-someone signs and answers for, with no loop that checks it against
-what happens next. The practice is the conjunction. The loop keeps the
-judge calibrated, because a judge who never goes back to the traces
-drifts like an unchecked plan. And the judge is why the loop is worth
+Each principle alone already exists. A thermostat runs the first perfectly: it
+re-reads the room and corrects itself, and no one answers for it. A notarised
+statement runs the second: an account someone signs and answers for, with no
+loop that checks it against what happens next. The practice is the conjunction.
+The loop keeps the judge calibrated, because a judge who never goes back to the
+traces drifts like an unchecked plan. And the judge is why the loop is worth
 running: someone has to answer for the result.
+
+* Two errors it caught
+
+Both happened on the author's own work.
+
+The first was in a plan. A piece of work had been agreed in writing before it
+began. In a working session the author had an idea: a separate dossier of source
+documents. The machine wrote the dossier into the plan as if the agreement
+required it. It stayed there for weeks, and time was spent on it, because no
+session went back to the agreement. The error was found at the start of a
+session, by reading the agreement again before trusting the plan. The task was
+crossed out, with the date and the reason, and contact with reality
+re-established.
+
+The second was in a result. One task was to transcribe a recorded conversation
+of thirty-nine minutes. The value of this task lay in the result itself, not in
+the author performing it, so it was a perfect candidate for automation. The
+trace was the recording; the transcription would only be a representation of
+it. The practice required the author to record not only what file would exist
+once the task was completed, a text file of the transcription, but also what
+that file should contain: a faithful account of the recording, two people
+talking for thirty-nine minutes. Recording the context and the expectations
+explicitly, before handing the task to the machine, makes the practitioner root
+the judgment in the trace, and not only in the file the machine produces.
+
+The first time the task was executed, the text file was produced but contained
+just 1,249 words. The author had recorded that the task was done only if the
+file existed and was also a faithful transcription of reality. That prompted a
+check online: was that number of words representative of a thirty-nine-minute
+conversation? It was not, and the error, a transcription not faithful to the
+recording, was caught early.
+
+Making expectations and context explicit trains the practitioner's ability to
+keep contact with reality and to exploit automation better.
 
 * One session, six steps
 
-A prompt mixes four things: what you delegate, what you decide, what
-happened, and what you knew. Once the model has answered, you can no
-longer tell them apart. Reality First keeps them apart by keeping them
-in order.
+A prompt mixes three things: what you delegate, what you decide and what you
+were only thinking aloud. Once the model has answered, you can no longer tell
+them apart. A model with memory can make the last one worse: an idea you floated
+on Monday comes back on Friday as a task. Reality First keeps them apart by
+keeping them in order, and by asking of every item in the plan where it comes
+from. You can take these steps on any bounded piece of work with a *language
+model session* and a *note*: one document where you write the decisions and the
+context of the work.
 
-1. *Orient.* Look at what is actually there before you trust any
-   document.
-2. *Surface.* Bring up only what this moment needs.
-3. *Form intent.* Write down what you think and what you expect before
-   you ask the machine: your registered prior. Then ask it to argue
-   against you. Then choose, and sign the choice.
-4. *Act.* Do the work, and give the machine every part whose value does
-   not depend on who did it.
-5. *Chronicle.* The machine writes up what happened. You sign it.
-6. *Reflect.* Compare what you intended with what came out, and keep
-   what will matter later.
+1. *Orient: start from the traces.* Before you trust a plan, a summary or your
+   memory, look at the traces: read again what was agreed, and open the document
+   itself. Read what your earlier notes say for next time. Ask yourself where
+   each task you will work on today comes from. Cross out any task you cannot
+   connect to a trace or to a decision you signed.
+2. *Surface: gather what this session needs.* Give the machine your note and the
+   documents you are allowed to share, and say what you are about to work on.
+   Ask it to bring up only what this session needs, not everything: the facts
+   and the decisions already taken, and where each is written. You and the
+   machine then start from the same context, made explicit and agreed.
+3. *Form intent: decide what you want.* Before you hand over the work, write
+   down what you expect, how you would do it and how you will know the result
+   is right. This is your *registered prior*: written before you see the
+   answer, so you cannot adjust it afterwards. Ask the machine to argue against
+   you. Then choose, and sign the choice.
+4. *Act: do the work.* Give the machine the dishes: drafting, searching,
+   formatting, summarising.
+5. *Chronicle: record what happened.* Ask the machine for a report: what it did,
+   and every choice it made that you did not ask for. Paste the report into the
+   note. Check it and the result against the traces: at least the figures,
+   dates, names and commitments you answer for. Write what you checked, and
+   sign. If you cannot check something, you can still go on: write in the note
+   what you did not check, and why.
+6. *Reflect: compare, judge and distil.* Ask the machine to list the differences
+   between the result and what you wrote in step 3. The list is a help, and the
+   judgment is yours: accept the result or not, and sign. Then add to the note
+   what will matter next time.
 
-The machine carries the middle. The two ends, choosing and witnessing,
-are yours.
+With the machine carrying the mechanics, your attention goes to the judging.
+The tiredness at the end of a session comes from having chosen, and the note
+that remains records what your own judgment contributed.
 
-* Why an orthopraxy of judgment
+* What you get back: an orthopraxy of judgment
 
-Authority lives in the practice, not in a doctrine, just as in the
-work it lives in the traces, not in the plan. And the practice that
-carries that authority is not a ritual to perform: it is a choice
-someone makes and signs.
+Authority lives in the practice, not in a doctrine, just as in the work it lives
+in the traces, not in the plan.
+
+Reality First is a practice that keeps you in *contact with reality*, starting
+every session from what is actually there and not relying entirely on
+representations or your own memory, so that you can judge the real thing.
+
+Writing your judgment down gives the work a fixed point. You know which
+decisions are yours, so the rest, however difficult, can be arranged around them
+and handed to the machine.
+
+It also *trains you as a judge*. A sommelier does not make the wine. She says
+what is in the glass before she sees the label, and then she sees the label.
+That is how people learn to judge what they did not make: they say what they
+expect, and reality answers. The practice asks the same of you. You write down
+what you expect, the work comes back, and you look at it yourself.
+
+* Cost and limits
+
+The cost is going back to the traces at the start of each session, and checking
+the result against them at the end.
+
+Work you will throw away does not need the practice. Neither does routine work
+where a mistake costs little, or work that already follows a tested
+checklist. Start with work you will have to answer for over time.
+
+It is built for one person who signs. In a team, use it on what you yourself
+answer for; how a whole team would share it is not yet solved. The practice is
+young: so far only its author has used it. Currently, the only implementation of
+the Reality First practice is [[https://github.com/dda410/praxis][praxis]]: a Claude Code skill and a
+command-line tool written in Python.
+
+One thing the practice does not do: maintain the skill of doing the work with
+your own hands.
+*You lose that skill if you never use it, and part of your judgment depends on it.*
+So sometimes do by hand what you normally hand over.
 
 * Where to go
 
-- Read [[https://dimitri.ai/reality-first/manifesto][the full manifesto]]: the argument, where
-  [[https://dimitri.ai/reality-first/manifesto#fragilities][the practice can break]], where
-  [[https://dimitri.ai/reality-first/manifesto#scope-limits][it does not apply]], and
-  [[https://dimitri.ai/reality-first/manifesto#falsifiability][what would prove it wrong]].
-  To try it, start from [[https://dimitri.ai/reality-first/manifesto#daily-practice][the daily practice]].
+- Read [[https://dimitri.ai/reality-first/manifesto][the full manifesto]]. The manifesto is long, and gives the theory and
+  the lineage of the practice. You can easily give it to a language model to
+  extract only what is relevant to your work and apply it there, as described
+  in [[https://dimitri.ai/reality-first/manifesto#how-to-read][how to read this text]].
 - Try [[https://github.com/dda410/praxis][praxis]], a command-line tool and an assistant skill that run
   this loop on one bounded piece of work with one signer.
 
