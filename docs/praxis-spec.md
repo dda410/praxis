@@ -235,7 +235,7 @@ has. The content after a phrase is prose in the project's language.
 
 a<n> started: <intent>. [Stepwise: <step>; <step>; …. ]Prior: <…>. Regulates against: <…>. Tacit: <…>.
 a<n> started under L<n>: <intent>. Prior: <…>. Regulates against: <…>. Tacit: <…>.
-<ids> gate result: <result>. <what was seen>[ Check seen failing on: <known-bad state>.]
+<ids> gate result: <result>. <what was seen>[ Check seen failing on: <known-bad state>.][ Choices not asked for: <choice, where it shows>; … | none.]
 <ids> reverted to STRT: check <result>. <reason>
 Recontact: <…>                 or   Recontact for <ids>: <…>
 Correction to L<n>: <…>
@@ -255,6 +255,13 @@ Closed: setpoint met. Evidence: <…>
   the `started:` line then copies them.
 - `Check seen failing on:` names the known-bad state on which the check
   was observed to fail: the seeded error in its cheapest form.
+- `Choices not asked for:` closes every gate result written in `act`,
+  whatever the result: the choices the machine made during the work that
+  neither the signer's intent and prior nor a ledger entry had settled,
+  each with the file, line or commit where it shows. `none` is written
+  only after the diff of the work was read again. The list discloses and
+  decides nothing: the entry stays a machine entry, and what the signer
+  overturns is a `decide` entry or a new `started:` line.
 - In the skill's templates `<stamp>` stands for the whole line `praxis
   stamp` prints, brackets included.
 - `decide` is the only way the setpoint changes: a clause's text, its
@@ -434,7 +441,9 @@ is skipped, the entry has chosen; the started line reads `a<N> started
 under L<n>:` with the entry's intent and prior, taking nothing from the
 signer; a gate that must run elsewhere ends the chain. A retry is the
 agent working further inside the action and running the gate again,
-counted once per gate run.
+counted once per gate run. Each turn's gate result carries its `Choices
+not asked for:` list as in a single turn: with no signer present, the
+ledger is where they find it.
 
 Stops, a closed list; the chain ends at the first that holds:
 
