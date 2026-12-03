@@ -9,23 +9,44 @@ them, `manifesto/reality-first.org`.
 
 ## 1. The file: `ROADMAP.org`
 
-One file per repository, at its root, in the repository the work lives
-in. The CLI writes the roadmap only through `append`, `set` and `link`, as
+One file per delivery, in the repository the work lives in. A new roadmap
+is written at `roadmaps/<slug>/ROADMAP.org`, with its traces beside it in
+`roadmaps/<slug>/traces/`; several roadmaps can be open in one repository.
+A `ROADMAP.org` at the root of the project, with `traces/` beside it,
+stays valid and is read as before; no existing roadmap is moved.
+
+The *home* of a roadmap is the folder its file is in. The *project root*
+is the folder that holds `roadmaps/` for a file at
+`<dir>/roadmaps/<slug>/ROADMAP.org`, and the home itself for any other
+(a roadmap at the root, or a file named with `--path` elsewhere).
+Everything runs from the project root: checks, the recontact hook, the
+commands of `capture`, the readings of git, the `work since` scan. A
+trace of a roadmap in a folder is named whole from the project root,
+`roadmaps/<slug>/traces/…`, in checks, in `source`, in `evidence`, in the
+ledger and in `#+RECONTACT:`. The CLI reads both `traces/…` and
+`roadmaps/<slug>/traces/…` as traces and resolves both from the project
+root, so the short form in a roadmap that lives in a folder finds
+nothing: a `dangling_link` in `source` or `evidence`, an `unclosable`
+check. The short form is the form of a roadmap at the root.
+
+The CLI writes the roadmap only through `append`, `set` and `link`, as
 described in section 3: it changes only the lines the command names,
 re-reads the result, and replaces the file atomically, or writes nothing.
 Every other change (clause text, titles, sources, new actions) is org text
-written by the skill or the signer. Format version is `#+PRAXIS: 4`; the parser
-also accepts `3`, which differs only by the absence of `#+NOT_COMMITS:`,
-and `2`, which also lacks `#+RECONTACT:`.
+written by the skill or the signer. Format version is `#+PRAXIS: 5`, the
+only one whose stamps may carry the name of who wrote; the parser also
+accepts `4`, which differs only by that, `3`, which also lacks
+`#+NOT_COMMITS:`, and `2`, which also lacks `#+RECONTACT:`. A roadmap
+moves to a later format by a decision that changes the header line.
 
 ### Header
 
 ```org
 #+TITLE: <repo> <slug> — roadmap
-#+SIGNER: <name>
+#+SIGNER: <name>                    ; one name: who answers for the setpoint
 #+OPENED: <YYYY-MM-DD>
 #+CLOSED: <YYYY-MM-DD>              ; absent while open
-#+PRAXIS: 4                         ; required; 2 and 3 accepted
+#+PRAXIS: 5                         ; required; 2, 3 and 4 accepted
 #+TODO: TODO STRT SIGNAL | DONE SKIP ; required, exactly this
 #+CHECK_TIMEOUT: <seconds>          ; optional, default 30; an integer
 #+RECONTACT: <command>              ; optional; needs #+PRAXIS: 3
@@ -112,17 +133,32 @@ carrying `#+RECONTACT:` is a parse error naming the line.
 ### The stamp
 
 ```
-[YYYY-MM-DD( Www)?( HH:MM(:SS)?)?( [0-9a-f]{8})?]
+[YYYY-MM-DD( Www)?( HH:MM(:SS)?)?( [0-9a-f]{8})?( <name>)?]
 ```
 
-Date required; English three-letter weekday, time, and session optional,
-in that order. The time is `HH:MM` or `HH:MM:SS`, in every format version:
+Date required; English three-letter weekday, time, session and name
+optional, in that order. The time is `HH:MM` or `HH:MM:SS`, in every format version:
 seconds let two events in the same minute carry different stamps. The session is the first eight characters of
 `$CLAUDE_CODE_SESSION_ID`, which names the transcript file of the
 conversation that wrote the entry; the stamp is a pointer to a local
 trace, not a label. The skill writes full stamps on every entry and
-every `done` field, taken from `praxis stamp` at the moment of the
-write. The signer may write a bare date by hand.
+every `done` field, taken from the CLI at the moment of the write. The
+signer may write a bare date by hand.
+
+The name is who wrote the entry: `user.name` of git as read in the
+project root, whitespace folded and square brackets dropped. It is
+legal only in a file at `#+PRAXIS: 5`; in an earlier format a stamp
+with a name is a parse error, `a name in a stamp needs #+PRAXIS: 5`,
+and the CLI never writes one there. It is read only in a stamp that
+carries a time, it begins with a letter and holds no square bracket,
+so a word after a date or a mistyped time is never taken for a name.
+When git has no name, or the name does not begin with a letter, the
+entry carries none. An entry with no name is attributed to nobody: the
+CLI does not give it to the signer, and no name is added to entries
+already written. `#+SIGNER:` stays one name, the person who answers for
+the setpoint, whoever wrote each entry. One known limit: in a stamp with
+no session, a name whose first word is exactly eight hexadecimal digits
+has that word read as the session.
 
 ### `traces/`
 
@@ -261,6 +297,8 @@ Registered prior at init: <…>[ Not answered: <voices>.]
 Case against the prior given: <…>. Signer: <kept | revised: "…">
 Closed: setpoint met. Evidence: <…>
 Roadmap prior resolved: <the signer's words>
+Rule: <a decision that holds for the whole delivery>[ …][ Decision prior: <…>.] Evidence: <…>
+L<n> is a rule: <one line>
 ```
 
 - A `started:` line names exactly one id. `gate result:` and `reverted to
@@ -352,11 +390,8 @@ Roadmap prior resolved: <the signer's words>
 - `Decision prior:` is what the signer expects to change because of a
   decision, and when it should be read again. `decide` asks for it once,
   and only when the decision changes the text of a clause, adds or
-  removes a clause, or sets a rule: it says how the work of this
-  delivery is done from here on (who commits, what a check may read,
-  where files live) and is not about one action. A change of `Met by:`
-  alone does not call for it, and when in doubt the machine does not
-  ask. Unanswered, the entry reads `Decision prior: not given, asked
+  removes a clause, or is a rule (below). A change of `Met by:` alone
+  does not call for it. Unanswered, the entry reads `Decision prior: not given, asked
   once.`
 - `L<n> prior resolved:` is the signer's verdict on the prior of the
   decision `L<n>`, given when they choose, through `decide`. The machine
@@ -369,6 +404,18 @@ Roadmap prior resolved: <the signer's words>
   its `Decision prior:` when it has one, and the days between the two
   stamps, which the new entry reports as "which stood <N> days". It is
   a fact put before the signer, not a question.
+- A *rule* is a decision that holds for the whole delivery and the
+  roadmap. It enters through `decide` like every decision. The signer
+  says it is a rule; when they do not and the decision reads as one,
+  the skill asks once, "Is this a rule for the whole delivery and
+  roadmap?", and with no answer it is not a rule. Its entry opens with
+  `Rule:`. An entry already written is marked by a later one, `L<n> is
+  a rule: <one line>`, on the signer's word; the entry that marks is
+  not itself a rule, and a mark that names a missing entry, a later
+  one, a machine entry or another mark makes no rule. No rule is ever
+  dropped from the list: one that a later entry supersedes, in whole or
+  in part, is shown with that entry beside it. The ledger has no other
+  tag.
 - `Asked:`, `Read:` and `Decision prior:` are read wherever they stand
   in an entry of the right kind, unless a backtick comes right before
   them. The prose of an entry writes the backtick right before the
@@ -434,7 +481,7 @@ its opening phrase and nothing else:
 | kind | entries whose text starts with |
 |---|---|
 | `machine` | `Recontact:`, `Recontact for`, `<ids> reverted to STRT:`, `<ids> gate result:`, `a<n> started under`, `Chain stopped under`, `Correction to L`, `Orient inside act` |
-| `signer` | everything else, including `started:` (it records the signer's intent and prior), `<ids> prior resolved:`, `<ids> read:`, `L<n> prior resolved:`, `Roadmap prior resolved:`, `Chained act authorized:`, `Closed:`, and every `decide` entry. `started under` is a machine entry: inside a chain it copies the authorization's intent and prior, and the authorization stays the signer's |
+| `signer` | everything else, including `started:` (it records the signer's intent and prior), `<ids> prior resolved:`, `<ids> read:`, `L<n> prior resolved:`, `Roadmap prior resolved:`, `Chained act authorized:`, `Closed:`, `Rule:`, `L<n> is a rule:`, and every `decide` entry. `started under` is a machine entry: inside a chain it copies the authorization's intent and prior, and the authorization stays the signer's |
 
 A phrase misspelled is an entry misclassified.
 
@@ -442,7 +489,13 @@ A phrase misspelled is an entry misclassified.
 
 `praxis` is Python 3.9 or later, standard library only. It writes the
 roadmap only with `append`, `set` and `link` (below). Every subcommand takes `--path FILE` to name the roadmap
-explicitly; the root is that file's directory. Exit codes: 0; 1 when at
+explicitly, or `--roadmap SLUG` to name the one at `roadmaps/SLUG/ROADMAP.org`, open or closed; never both.
+With neither, a command works on the first of: `./ROADMAP.org` when it is open (no `#+CLOSED:`);
+the only open roadmap among `roadmaps/*/ROADMAP.org`; `./ROADMAP.org` closed, when no roadmap in a
+folder is open. Otherwise it exits 2 with `no ROADMAP.org here`, or, when several are open in
+folders, `several roadmaps open: <slug> <slug> …; name one with --roadmap`, the slugs in order.
+An open roadmap at the root wins over those in folders; a closed one is never chosen while another
+is open. A slug is made of letters, digits, `.`, `_` and `-`. Exit codes: 0; 1 when at
 least one violation stands (`status`), a disagreement stands (`diff`), a
 network command is uncovered (`arms`) or a single check fails (`check`);
 2 for a missing file, a parse error (the message carries `file:line:
@@ -482,11 +535,12 @@ nothing disagrees, 1 when something does, 2 on error.
 
 **`check a<n>`** runs one action's check and prints its result and
 output. With `--at COMMIT` it runs the check in a temporary detached
-worktree of that commit, removed afterwards, from the roadmap's directory
+worktree of that commit, removed afterwards, from the project root
 inside it (as a plain check runs), and prints `a<n> at <sha>:`
 before the result: the way to see a check fail on a known-bad state
-(`Check seen failing on:`). `traces/` and `ROADMAP.org` of the current
-tree are linked in when the commit does not carry them; other untracked
+(`Check seen failing on:`). `traces/` and `ROADMAP.org` of the roadmap's
+home in the current tree are linked in at the same place, the top or
+`roadmaps/<slug>/`, when the commit does not carry them; other untracked
 files are absent, and a package installed in editable mode still imports
 the current tree's code, so `--at` reads git objects and files faithfully,
 not the behaviour of installed code. Outside a git work tree, or with a
@@ -529,7 +583,7 @@ that does not compile exits 2. Filters apply in the order id, `--for`,
 kind, `--grep`, `--last`.
 
 **`context`** prints the neighbourhood of one or more ids (`a<n>`,
-`C<n>`, `L<n>`) one hop out, as one merged view in four bands separated
+`C<n>`, `L<n>`) one hop out, as one merged view in bands separated
 by rules: clauses; actions, the focus first with its fields, its
 `reaches` path or `no clause`, and any violation codes; ledger entries;
 grounds (traces, commits, text the CLI cannot resolve). Position carries
@@ -551,15 +605,25 @@ and the skill reads the full band when it acts. A mention that names nothing
 prints `MISSING`; it is not a violation. Checks run only for the actions
 shown.
 
+In every view of `context`, the rules of the delivery (section 2) are
+drawn in a band of their own, after the actions and before the ledger
+entries, whatever the focus: one line per rule, marked `rule`, with
+`amended by L28 L29` when later entries supersede it and with the
+relation that ties it to the focus when there is one. A rule is not
+drawn again among the ledger entries; a rule that is itself the focus
+stays there as the focus.
+
 **`stamp`** prints the stamp of this instant, to the second, from the clock and
 `$CLAUDE_CODE_SESSION_ID`, never from a model. With the variable unset
 it prints a stamp without a session and `no session` on stderr, exit 0.
-It reads no file. One event, one stamp: a gate result entry and the
+It reads no file, and so it never prints a name. One event, one stamp: a gate result entry and the
 `done` field it justifies carry the same stamp; two writes at different
 moments carry different ones.
 
 **`stamp --entry`** reads the roadmap and prints the next ledger id before
-the stamp, `L<n> [stamp]`, the two things an entry needs.
+the stamp, `L<n> [stamp]`, the two things an entry needs. The stamp
+carries the writer's name when the roadmap is at `#+PRAXIS: 5`, as the
+stamps of `append` and `set` do, and never below.
 
 **The writes.** `append`, `set` and `link` are the only commands that
 write the roadmap. Each reads the file as it is on disk, line endings
@@ -604,14 +668,15 @@ entry: a change to the setpoint is a `decide` entry, which the caller
 appends.
 
 **`capture a<n> --slug NAME -- <command>`** runs the command with
-`sh -c` from the roadmap's directory (the words after `--` joined by
+`sh -c` from the project root (the words after `--` joined by
 spaces, so a pipeline passed as one quoted word keeps its pipes), stdout
 and stderr together, with no timeout, and writes
 `traces/<a<n>>-<NAME>-<YYYY-MM-DD>.log`: first line `# captured
 <YYYY-MM-DD> for a<n>: <command>`, then the output, last line `# exit
 <code>`. It never overwrites: an existing name gets `-2`, `-3`, … before
-`.log`. It creates `traces/` if missing and never touches the roadmap.
-It prints the path and exits with the command's code; an unknown
+`.log`. The trace is written in the roadmap's home, `traces/` or
+`roadmaps/<slug>/traces/`, which it creates if missing; it never touches
+the roadmap. It prints the path from the project root and exits with the command's code; an unknown
 action, a `NAME` not made of `[A-Za-z0-9._-]`, or no command exits 2 and
 writes nothing.
 
@@ -625,6 +690,10 @@ entries carrying `is stepwise:`. Each block opens with the id's current
 state and check result. The supersession relation is resolved by the
 CLI only for the priors of decisions (`supersedes … (L<n>)`, below);
 the marker reads the words and nothing more.
+
+When the roadmap has rules, a block `rules` follows the entries that
+mention no clause or action: the rule entries in file order, each with
+the marker `⟂ amended by L<n> …` when later entries supersede it.
 
 When at least one question was posed, a last block `asks` follows, its
 lines printed as they are:
@@ -646,7 +715,7 @@ for an unanswered question and the table of `status` does not change.
 
 ```json
 {
-  "path": "ROADMAP.org", "branch": "main", "format": 4,
+  "path": "ROADMAP.org", "branch": "main", "format": 5,
   "title": "…", "signer": "…", "opened": "YYYY-MM-DD", "closed": null,
   "setpoint": [
     {"id": "C1", "text": "…", "met_by": ["a5"], "met": true}
@@ -654,7 +723,7 @@ for an unanswered question and the table of `status` does not change.
   "actions": [
     {"id": "a5", "title": "…", "state": "DONE",
      "source": "…", "evidence": "…", "check": "test -f …",
-     "done": {"date": "YYYY-MM-DD", "time": "HH:MM", "session": "0123abcd"},
+     "done": {"date": "YYYY-MM-DD", "time": "HH:MM", "session": "0123abcd", "name": "Ada Lovelace"},
      "result": "passed", "violations": [], "clauses": ["C1"],
      "reaches": ["a5", "C1"],
      "links": [
@@ -666,10 +735,13 @@ for an unanswered question and the table of `status` does not change.
   ],
   "ledger": [
     {"id": "L2", "date": "YYYY-MM-DD", "time": "HH:MM", "session": "0123abcd",
-     "kind": "signer", "text": "…"}
+     "name": "Ada Lovelace", "kind": "signer", "text": "…"}
   ],
   "decision_priors": [
     {"id": "L9", "date": "YYYY-MM-DD", "state": "open", "superseded_by": ["L12"]}
+  ],
+  "rules": [
+    {"id": "L9", "date": "YYYY-MM-DD", "superseded_by": ["L12"]}
   ],
   "recontact": null,
   "flags": ["C3: no Met by", "a2: no up-link", "a5: prior not resolved"],
@@ -686,8 +758,10 @@ for an unanswered question and the table of `status` does not change.
 }
 ```
 
-- `done` is `null` when the field is absent; `time` and `session` are
-  `null` when absent from a stamp.
+- `path` is the roadmap's file from its project root: `ROADMAP.org`, or
+  `roadmaps/<slug>/ROADMAP.org`.
+- `done` is `null` when the field is absent; `time`, `session` and
+  `name` are `null` when absent from a stamp.
 - `result` is one of the check results above, or `null` when checks did
   not run.
 - `links` lists the down-links found in `source` and `evidence`
@@ -708,6 +782,10 @@ for an unanswered question and the table of `status` does not change.
   `unanswered` when it does and no answer follows it; otherwise the last
   answer after that gate entry, `the_work`, `the_summary` or `nothing`,
   from a `read:` entry or from `Read:` in a `prior resolved:` entry.
+- `rules` lists, in file order, the rules of the delivery (section 2):
+  the signer entries that open with `Rule:` and those an `L<n> is a
+  rule:` entry names, each once, with the later signer entries that
+  supersede it in `superseded_by`. None is left out.
 - `decision_priors` lists, in file order, the signer entries that carry
   `Decision prior:`. `state` is `not_given` when the question was left
   unanswered; otherwise `open`, or `confirmed`, `refuted` or

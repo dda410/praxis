@@ -22,7 +22,8 @@ from pathlib import Path
 from .model import Action, Roadmap
 
 LEDGER_RE = re.compile(r"ledger (L\d+)")
-TRACE_RE = re.compile(r"traces/\S+")
+# a trace of a roadmap in the project root, or of one in a folder, named whole from the project root
+TRACE_RE = re.compile(r"(?:roadmaps/[A-Za-z0-9._-]+/)?traces/\S+")
 COMMIT_RE = re.compile(r"(?<![0-9a-zA-Z/])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9a-zA-Z])")
 # the same shape with no letter asked for: a hash of digits only is a commit when git finds it, a number otherwise
 HEX_RE = re.compile(r"(?<![0-9a-zA-Z/])[0-9a-f]{7,40}(?![0-9a-zA-Z])")

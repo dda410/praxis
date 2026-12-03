@@ -33,11 +33,11 @@ In use, praxis stands on two pillars:
 
 ## How the loop runs
 
-One file, `ROADMAP.org`, in the repository the work lives in.
+One file per delivery, `ROADMAP.org`, in the repository the work lives in: a new roadmap is written at `roadmaps/<slug>/ROADMAP.org` with its traces beside it, so several deliveries can be open in one repository; a `ROADMAP.org` at the root keeps working as it always did.
 
 - A **setpoint**: a few clauses stating what will be true at close, each naming the trace that will exist when it is met, and the actions that meet it.
 - **Actions**, each with a **source** (the trace it starts from), a **check** (a shell command that reads committed objects or captured files and exits 0 only when the trace exists), and, once done, **evidence** and a stamped **done** line.
-- A **ledger**: append-only, stamped entries. Your prior before you start an action and your verdict on it once the action is done, the case against it, what you decided and on what evidence, what the machine saw when a check failed.
+- A **ledger**: append-only, stamped entries. Your prior before you start an action and your verdict on it once the action is done, the case against it, what you decided and on what evidence, what the machine saw when a check failed. A decision that holds for the whole delivery is a rule: its entry opens with `Rule:`, and `praxis context` shows the rules beside every action and clause. In a roadmap at format 5, each entry carries the name of who wrote it, as git knows them.
 
 Beside the file sits a folder, `traces/`, for evidence that would otherwise vanish or live somewhere else: a test log, a mail, a page as it answered on a given day. Checks read it. An action with no check stays a `SIGNAL`: with no trace to read, nothing can mark it done.
 
@@ -171,7 +171,7 @@ Pull requests are welcome for the tool. Changes to the manifesto are discussed f
 
 ## Status and limits
 
-One roadmap per repository, one signer, one bounded delivery at a time. The roadmap is org text; no other format is read. There is no graph view and no server. The CLI reads your repository and nothing else. The reality-first practice is young; the manifesto's own falsifiability section says what would prove it wrong.
+One roadmap per bounded delivery, and one signer who answers for it; several roadmaps can be open in a repository, each under `roadmaps/<slug>/`, and from format 5 each entry says who wrote it. The roadmap is org text; no other format is read. There is no graph view and no server. The CLI reads your repository and nothing else. The reality-first practice is young; the manifesto's own falsifiability section says what would prove it wrong.
 
 ## Licence
 

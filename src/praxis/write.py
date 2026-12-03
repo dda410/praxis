@@ -249,7 +249,7 @@ def expect_set(aid: str, state: str, evidence: str | None, done_stamp: str | Non
                     return False
                 continue
             want_ev = " ".join(evidence.split()) if evidence is not None else a.evidence
-            want_done = parse_stamp(done_stamp[1:-1], 0, "") if done_stamp is not None else a.done
+            want_done = parse_stamp(done_stamp[1:-1], 0, "", names=True) if done_stamp is not None else a.done
             if (b.state, b.title, b.source, b.check, b.evidence, b.done) != (state, a.title, a.source, a.check, want_ev, want_done):
                 return False
         return _same(old.clauses, new.clauses) and _entry_ok(old, new, entry)

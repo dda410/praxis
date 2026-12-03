@@ -5,8 +5,8 @@ STATES = ("TODO", "STRT", "DONE", "SIGNAL", "SKIP")
 RESULTS = ("passed", "failed", "absent", "unclosable", "timeout", "pending")
 PENDING_EXIT = 3
 FIELD_KEYS = ("source", "evidence", "check", "done")
-FORMAT = 4                     # the version init writes
-ACCEPTED_FORMATS = (2, 3, 4)   # docs/praxis-spec.md, section 1: 2 and 3 are read until every live roadmap has moved
+FORMAT = 4                     # the default of a Header built without one; init writes 5 (the skill's skeleton)
+ACCEPTED_FORMATS = (2, 3, 4, 5)   # docs/praxis-spec.md, section 1: 2 and 3 are read until every live roadmap has moved
 TODO_LINE = "TODO STRT SIGNAL | DONE SKIP"
 DEFAULT_TIMEOUT = 30
 
@@ -25,6 +25,7 @@ class Stamp:
     weekday: str | None = None
     time: str | None = None
     session: str | None = None
+    name: str | None = None      # who wrote, from git's user.name; format 5 only
 
 
 @dataclass

@@ -24,7 +24,7 @@ def _doc(text=ROADMAP, results="default", branch="x.y.z"):
 def test_to_dict_matches_schema():
     d = _doc()
     assert set(d) == {"path", "branch", "format", "title", "signer", "opened", "closed",
-                      "setpoint", "actions", "ledger", "decision_priors", "recontact", "flags", "summary"}
+                      "setpoint", "actions", "ledger", "decision_priors", "rules", "recontact", "flags", "summary"}
     assert d["format"] == 2 and d["branch"] == "x.y.z" and d["closed"] is None
     assert d["title"] == "orrery x.y.z — roadmap"
     c1 = d["setpoint"][0]
@@ -33,11 +33,11 @@ def test_to_dict_matches_schema():
     assert set(a1) == {"id", "title", "state", "source", "evidence", "check", "done", "result", "violations",
                        "clauses", "reaches", "links", "prior", "read"}
     assert a1["links"] == [] and a1["prior"] is None and a1["read"] is None
-    assert a1["done"] == {"date": "2026-09-03", "time": "10:12", "session": "0a1b2c3d"}
+    assert a1["done"] == {"date": "2026-09-03", "time": "10:12", "session": "0a1b2c3d", "name": None}
     assert a1["clauses"] == ["C1"] and a1["result"] == "passed"
     a3 = d["actions"][2]
     assert a3["done"] is None and a3["result"] == "unclosable" and a3["clauses"] == []
-    assert d["ledger"][0] == {"id": "L1", "date": "2026-09-03", "time": None, "session": None, "kind": "signer",
+    assert d["ledger"][0] == {"id": "L1", "date": "2026-09-03", "time": None, "session": None, "name": None, "kind": "signer",
                               "text": "Parser-first replaces benchmark-first; benchmark attempt archived. Evidence: 1234567, 2b3c4d5."}
     assert d["ledger"][1]["session"] == "0a1b2c3d" and d["ledger"][1]["time"] == "16:40" and d["ledger"][1]["id"] == "L2"
     assert all(n == 0 for q in d["summary"].pop("asks").values() for n in q.values())
@@ -387,3 +387,10 @@ def test_table_view_is_unchanged_by_the_new_phrases():
     gate_of_a52 = "- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: a rebase was needed. Choices not asked for: none.\n"
     assert table_view(_doc(ROADMAP + ASKED + READ + DECISION)) == table_view(_doc(ROADMAP + gate_of_a52))
     assert table_view(_doc(ROADMAP + DECISION.replace("L5", "L3"))) == table_view(_doc())
+
+
+def test_json_carries_rules():
+    rule = "- L3 [2026-09-04 Thu] Rule: every commit names its action. Evidence: tacit.\n"
+    assert _doc(ROADMAP + rule)["rules"] == [{"id": "L3", "date": "2026-09-04", "superseded_by": []}]
+    assert _doc()["rules"] == []
+    assert table_view(_doc(ROADMAP + rule)) == table_view(_doc())

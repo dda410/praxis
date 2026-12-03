@@ -1,7 +1,7 @@
 """Roadmap + results -> JSON document (spec schema, format 2) and a human table view."""
 from __future__ import annotations
 import re
-from .invariants import clause_met, decision_priors, flags, prior_states, read_states, summary, uplinks
+from .invariants import clause_met, decision_priors, flags, prior_states, read_states, rules, summary, uplinks
 from .links import Link, mentions
 from .model import CheckResult, LedgerEntry, Roadmap, Stamp
 from .phrases import entry_kind
@@ -23,7 +23,7 @@ def strip_ansi(s: str) -> str:
 def _stamp(s: Stamp | None) -> dict | None:
     if s is None:
         return None
-    return {"date": s.date, "time": s.time, "session": s.session}
+    return {"date": s.date, "time": s.time, "session": s.session, "name": s.name}
 
 
 def to_dict(roadmap: Roadmap, results: dict[str, CheckResult] | None,
@@ -53,6 +53,7 @@ def to_dict(roadmap: Roadmap, results: dict[str, CheckResult] | None,
         "title": h.title, "signer": h.signer, "opened": h.opened, "closed": h.closed,
         "setpoint": setpoint, "actions": actions, "ledger": ledger,
         "decision_priors": decision_priors(roadmap),
+        "rules": rules(roadmap),
         "recontact": recontact,
         "flags": flags(roadmap, results, recontact=recontact, links=links, ledger_links=ledger_links, work=work),
         "summary": summary(roadmap, viol),
@@ -133,7 +134,7 @@ def diff_view(rows: list[dict], color: bool = False) -> str:
 
 
 def format_stamp(s: Stamp) -> str:
-    return "[" + " ".join(p for p in (s.date, s.weekday, s.time, s.session) if p) + "]"
+    return "[" + " ".join(p for p in (s.date, s.weekday, s.time, s.session, s.name) if p) + "]"
 
 
 def select_ledger(entries: list[LedgerEntry], last: int | None = None, entry_id: str | None = None,

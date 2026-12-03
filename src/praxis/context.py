@@ -39,6 +39,7 @@ class Context:
     actions: list[Line] = field(default_factory=list)
     ledger: list[Line] = field(default_factory=list)
     grounds: list[Line] = field(default_factory=list)
+    rules: list[Line] = field(default_factory=list)   # the rules of the delivery: shown whatever the focus
 
 
 def _action_text(a: dict) -> str:
@@ -177,6 +178,16 @@ def build_context(doc: dict, focuses: str | list[str], root: Path | None = None,
     ctx.clauses, ctx.actions, ctx.ledger = clauses.sorted(), actions.sorted(), ledger.sorted()
     if signer:
         ctx.ledger = _signer_band(ctx, doc, ledger)
+    # the rules bind every action and clause: one band, always, each rule with what amended it;
+    # a rule is drawn there and not again in the ledger band, unless it is the focus itself
+    for r in doc.get("rules") or []:
+        if r["id"] in foci or r["id"] not in ledger.by_id:
+            continue
+        relations = ["rule"] + ([f"amended by {' '.join(r['superseded_by'])}"] if r["superseded_by"] else [])
+        relations += ledger.lines[r["id"]].relations if r["id"] in ledger.lines else []   # what ties it to the focus
+        ctx.rules.append(Line(r["id"], "ledger", "ok", relations, ledger.by_id[r["id"]]))
+    shown = {l.id for l in ctx.rules}
+    ctx.ledger = [l for l in ctx.ledger if l.id not in shown]
     return ctx
 
 
@@ -217,7 +228,7 @@ GROUND_WORDS = {("trace", "ok"): "exists", ("trace", "missing"): "MISSING", ("tr
 def _stamp(d: dict | None) -> str:
     if d is None:
         return "(none)"
-    return "[" + " ".join(p for p in (d.get("date"), d.get("weekday"), d.get("time"), d.get("session")) if p) + "]"
+    return "[" + " ".join(p for p in (d.get("date"), d.get("weekday"), d.get("time"), d.get("session"), d.get("name")) if p) + "]"
 
 
 class _Out:
@@ -337,7 +348,8 @@ def context_view(ctx: Context, color: bool = False, width: int = 100, brief: boo
     o = _Out(color, width)
     o.rule()
     ledger_line = (lambda out, l: _ledger_line(out, l, brief=True)) if brief else _ledger_line
-    for lines, draw in ((ctx.clauses, _clause_line), (ctx.actions, _action_line), (ctx.ledger, ledger_line)):
+    for lines, draw in ((ctx.clauses, _clause_line), (ctx.actions, _action_line), (ctx.rules, ledger_line),
+                        (ctx.ledger, ledger_line)):
         if lines:
             for l in lines:
                 draw(o, l)

@@ -710,3 +710,89 @@ def test_checkpoint_has_no_asks_block_on_a_roadmap_without_the_phrases(tmp_path:
     monkeypatch.chdir(tmp_path)
     cli.main(["checkpoint", "--no-checks"])
     assert "\nasks" not in capsys.readouterr().out
+
+
+# ---- a61: the name of who writes, from git's user.name, in format 5 only ----
+
+import re
+
+F5 = ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 5")
+F4 = ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 4")
+
+
+def _named_repo(tmp_path: Path, monkeypatch, text: str, name: str | None = "Ada Lovelace") -> Path:
+    """A test repository whose only git identity is the one given here (None: no user.name at all)."""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "0a1b2c3d-ffff")
+    make_repo(tmp_path, text)
+    if name is not None:
+        subprocess.run(["git", "config", "user.name", name], cwd=tmp_path, check=True)
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def test_make_stamp_default_is_unchanged():
+    from datetime import datetime
+    now = datetime(2026, 12, 2, 18, 5, 7)
+    assert cli.make_stamp(now, "0a1b2c3d9") == "[2026-12-02 Wed 18:05 0a1b2c3d]"
+    assert cli.make_stamp(now, None) == "[2026-12-02 Wed 18:05]"
+    assert cli.make_stamp(now, "0a1b2c3d9", seconds=True, name="Ada Lovelace") == "[2026-12-02 Wed 18:05:07 0a1b2c3d Ada Lovelace]"
+
+
+def test_append_writes_the_name_in_format_5(tmp_path: Path, capsys, monkeypatch):
+    _named_repo(tmp_path, monkeypatch, F5)
+    assert cli.main(["append", "A decision. Evidence: tacit."]) == 0
+    line = capsys.readouterr().out.splitlines()[0]
+    assert re.fullmatch(r"- L3 \[\d{4}-\d{2}-\d{2} [A-Z][a-z]{2} \d{2}:\d{2}:\d{2} 0a1b2c3d Ada Lovelace\] A decision\. Evidence: tacit\.", line)
+    assert cli.main(["status", "--json", "--no-checks"]) == 0
+    d = json.loads(capsys.readouterr().out)
+    assert d["ledger"][-1]["name"] == "Ada Lovelace" and d["ledger"][0]["name"] is None
+
+
+def test_append_writes_no_name_below_format_5(tmp_path: Path, capsys, monkeypatch):
+    _named_repo(tmp_path, monkeypatch, F4)
+    assert cli.main(["append", "A decision."]) == 0
+    assert capsys.readouterr().out.splitlines()[0].split("] ")[0].endswith("0a1b2c3d")
+
+
+def test_append_writes_no_name_without_user_name(tmp_path: Path, capsys, monkeypatch):
+    _named_repo(tmp_path, monkeypatch, F5, name=None)
+    assert cli.main(["append", "A decision."]) == 0
+    assert capsys.readouterr().out.splitlines()[0].split("] ")[0].endswith("0a1b2c3d")
+
+
+@pytest.mark.parametrize("raw, clean", [("  Ada   [x] Lovelace ", "Ada x Lovelace"), ("9lives", None),
+                                        ("Zoë", "Zoë"), ("[]", None)])
+def test_signer_name_is_cleaned(tmp_path: Path, monkeypatch, raw, clean):
+    _named_repo(tmp_path, monkeypatch, F5, name=raw)
+    assert cli.signer_name(tmp_path) == clean
+
+
+def test_signer_name_is_none_outside_git(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    assert cli.signer_name(tmp_path) is None
+
+
+def test_set_done_and_entry_share_one_stamp_with_the_name(tmp_path: Path, capsys, monkeypatch):
+    _named_repo(tmp_path, monkeypatch, F5)
+    assert cli.main(["set", "a5", "DONE", "--evidence", "echo", "--done", "--entry", "a5 gate result: passed. ok. Choices not asked for: none."]) == 0
+    out = capsys.readouterr().out
+    done = re.search(r"- done :: (\[[^\]]*\])", out).group(1)
+    entry = re.search(r"- L3 (\[[^\]]*\])", out).group(1)
+    assert done == entry and done.endswith(" 0a1b2c3d Ada Lovelace]")
+
+
+def test_stamp_entry_prints_the_name_in_format_5_and_bare_stamp_never_does(tmp_path: Path, capsys, monkeypatch):
+    _named_repo(tmp_path, monkeypatch, F5)
+    assert cli.main(["stamp", "--entry"]) == 0
+    assert capsys.readouterr().out.strip().endswith(" 0a1b2c3d Ada Lovelace]")
+    assert cli.main(["stamp"]) == 0
+    assert capsys.readouterr().out.strip().endswith(" 0a1b2c3d]")
+
+
+def test_stamp_entry_prints_no_name_below_format_5(tmp_path: Path, capsys, monkeypatch):
+    _named_repo(tmp_path, monkeypatch, F4)
+    assert cli.main(["stamp", "--entry"]) == 0
+    assert capsys.readouterr().out.strip().endswith(" 0a1b2c3d]")

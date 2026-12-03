@@ -106,3 +106,21 @@ def test_asks_block_is_printed_as_it_is_and_has_no_empty_marker():
                     "read            asked 1  answered 1  bare 0  the work 0  the summary 1  nothing 0",
                     "decision prior  asked 2  answered 1  bare 0  open 1  confirmed 0  refuted 0  not readable 0  superseded 1",
                     "  L5  open  12 days  superseded by L7"]
+
+
+# --- a61: the block of the rules ---
+
+def test_rules_block_absent_without_rules():
+    assert "rules" not in [b.id for b in build_checkpoint(_doc())]
+
+
+def test_rules_block_before_asks_with_what_amended_each():
+    ledger = ASKS + ("- L8 [2026-09-08 Mon] Rule: every commit names its action. Evidence: tacit.\n"
+                     "- L9 [2026-09-09 Tue] A detail; supersedes the entry of 2026-09-08 (L8) for merges. Evidence: L8.\n")
+    blocks = build_checkpoint(_asks_doc(ledger), today=date(2026, 9, 17))
+    assert [b.id for b in blocks][-2:] == ["rules", "asks"]
+    rules_block = blocks[-2]
+    assert [e["id"] for e in rules_block.entries] == ["L8"]
+    assert "amended by L9" in rules_block.entries[0]["markers"]
+    out = checkpoint_view(blocks)
+    assert out.index("\nrules\n") < out.index("\nasks\n") and "⟂ amended by L9" in out

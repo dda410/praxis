@@ -288,3 +288,77 @@ def test_context_brief_one_line_per_entry():
     ledger_lines = [l for l in out.splitlines() if l[:2] in ("L2", "L3", "L4")]
     assert len(ledger_lines) == 3
     assert all(len(l) <= 60 for l in ledger_lines) and any("…" in l for l in ledger_lines)
+
+
+# --- a61: the rules of the delivery are shown in every context ---
+
+RULES_TEXT = (TEXT + "- L4 [2026-09-05 Fri] Rule: every commit names its action. Evidence: tacit.\n"
+                     "- L5 [2026-09-06 Sat] L1 is a rule: parser first.\n"
+                     "- L6 [2026-09-07 Sun] A detail; supersedes the entry of 2026-09-05 (L4) for merges. Evidence: L4.\n")
+
+
+def _rules_doc(tmp_path: Path) -> dict:
+    make_repo(tmp_path, RULES_TEXT)
+    rm = parse_roadmap(RULES_TEXT, path="ROADMAP.org")
+    links = all_links(rm, tmp_path)
+    return to_dict(rm, None, violations(rm, None, links), "x.y.z", links)
+
+
+def test_context_shows_the_rules_for_an_action_they_do_not_name(tmp_path: Path):
+    ctx = build_context(_rules_doc(tmp_path), "a5", tmp_path)
+    assert _rows(ctx.rules) == [("L1", "ok", ["rule"]), ("L4", "ok", ["rule", "amended by L6"])]
+    assert "L1" not in [l.id for l in ctx.ledger] and "L4" not in [l.id for l in ctx.ledger]
+
+
+def test_context_shows_the_rules_for_a_clause(tmp_path: Path):
+    ctx = build_context(_rules_doc(tmp_path), "C3", tmp_path)
+    assert [l.id for l in ctx.rules] == ["L1", "L4"]
+
+
+def test_a_rule_that_is_the_focus_stays_in_the_ledger_band(tmp_path: Path):
+    ctx = build_context(_rules_doc(tmp_path), "L4", tmp_path)
+    assert [l.id for l in ctx.rules] == ["L1"]
+    assert ("L4", "focus") in [(l.id, l.status) for l in ctx.ledger]
+
+
+def test_a_rule_the_focus_also_reaches_is_shown_once_in_the_rules_band(tmp_path: Path):
+    ctx = build_context(_rules_doc(tmp_path), "a7", tmp_path)   # L3 names a7 and L1
+    assert [l.id for l in ctx.rules] == ["L1", "L4"]
+    assert "L1" not in [l.id for l in ctx.ledger]
+
+
+def test_context_without_rules_is_unchanged(tmp_path: Path):
+    from praxis.context import context_view
+    ctx = build_context(_doc(tmp_path), "a7", tmp_path)
+    assert ctx.rules == []
+    assert "rule" not in context_view(ctx)
+
+
+def test_context_view_draws_the_rules_band_before_the_ledger(tmp_path: Path):
+    from praxis.context import context_view
+    out = context_view(build_context(_rules_doc(tmp_path), "a7", tmp_path), width=120)
+    assert out.index("Rule: every commit names its action.") < out.index("a7 blocked; C1 at risk")
+    assert "amended by L6" in out and "rule" in out
+    brief = context_view(build_context(_rules_doc(tmp_path), "a5", tmp_path), width=120, brief=True)
+    assert "Rule: every commit names its action." in brief
+
+
+def test_context_and_checkpoint_views_show_the_writers_name(tmp_path: Path):
+    from praxis.checkpoint import build_checkpoint, checkpoint_view
+    from praxis.context import context_view
+    text = TEXT.replace("#+PRAXIS: 2", "#+PRAXIS: 5") + "- L4 [2026-09-05 Fri 10:00:00 0a1b2c3d Ada Lovelace] a7 moved. Evidence: tacit.\n"
+    make_repo(tmp_path, text)
+    rm = parse_roadmap(text, path="ROADMAP.org")
+    links = all_links(rm, tmp_path)
+    doc = to_dict(rm, None, violations(rm, None, links), "x.y.z", links)
+    assert "0a1b2c3d Ada Lovelace]" in context_view(build_context(doc, "a7", tmp_path), width=140)
+    assert "0a1b2c3d Ada Lovelace]" in checkpoint_view(build_checkpoint(doc))
+
+
+def test_a_rule_that_names_the_focus_keeps_that_relation_in_the_rules_band(tmp_path: Path):
+    text = RULES_TEXT + "- L7 [2026-09-08 Mon] Rule: a5 is never pushed without a tag. Evidence: tacit.\n"
+    make_repo(tmp_path, text)
+    rm = parse_roadmap(text, path="ROADMAP.org")
+    links = all_links(rm, tmp_path)
+    ctx = build_context(to_dict(rm, None, violations(rm, None, links), "x.y.z", links), "a5", tmp_path)
+    assert ("L7", "ok", ["rule", "names a5"]) in _rows(ctx.rules)

@@ -531,3 +531,52 @@ def test_a_decision_prior_not_given_stays_so_after_a_verdict():
                "- L4 [2026-09-30 Wed] L3 prior resolved: confirmed. It held.\n")
     assert decision_priors(rm)[0]["state"] == "not_given"
     assert asks(rm)["decision_prior"]["answered"] == 0 and asks(rm)["decision_prior"]["confirmed"] == 0
+
+
+# --- a61: the rules of a delivery (docs/praxis-spec.md, section 2) ---
+
+from praxis.invariants import rules  # noqa: E402
+
+RULE = "- L3 [2026-09-04 Thu] Rule: every commit names its action. Evidence: tacit.\n"
+
+
+def test_no_rules_in_a_roadmap_without_the_phrases():
+    assert rules(parse_roadmap(ROADMAP)) == []
+
+
+def test_rule_entries_and_marked_entries_are_listed_in_file_order():
+    rm = _with(RULE, "- L4 [2026-09-05 Fri] L1 is a rule: parser first.\n")
+    assert rules(rm) == [{"id": "L1", "date": "2026-09-03", "superseded_by": []},
+                         {"id": "L3", "date": "2026-09-04", "superseded_by": []}]
+
+
+def test_rules_are_all_listed_even_when_superseded():
+    rm = _with(RULE, "- L4 [2026-09-05 Fri] Rule: commits name the action and the clause; supersedes the entry of 2026-09-04 (L3), which stood 1 days. Evidence: L3.\n",
+               "- L5 [2026-09-06 Sat] A detail changes; supersedes the entry of 2026-09-05 (L4) for the clause only. Evidence: L4.\n")
+    assert rules(rm) == [{"id": "L3", "date": "2026-09-04", "superseded_by": ["L4"]},
+                         {"id": "L4", "date": "2026-09-05", "superseded_by": ["L5"]}]
+
+
+def test_an_entry_marked_twice_counts_once():
+    rm = _with(RULE, "- L4 [2026-09-05 Fri] L3 is a rule: commits.\n", "- L5 [2026-09-05 Fri] L3 is a rule: again.\n")
+    assert [r["id"] for r in rules(rm)] == ["L3"]
+
+
+def test_a_mark_makes_no_rule_of_a_missing_later_or_machine_entry():
+    rm = _with("- L3 [2026-09-04 Thu] L9 is a rule: not there.\n",
+               "- L4 [2026-09-04 Thu] L5 is a rule: comes later.\n",
+               "- L5 [2026-09-05 Fri] A decision. Evidence: tacit.\n",
+               "- L6 [2026-09-05 Fri] Recontact: head moved.\n",
+               "- L7 [2026-09-05 Fri] L6 is a rule: a machine entry.\n",
+               "- L8 [2026-09-05 Fri] L4 is a rule: a mark is not a rule.\n")
+    assert rules(rm) == []
+
+
+def test_a_rule_entry_can_carry_a_decision_prior():
+    rm = _with("- L3 [2026-09-04 Thu] Rule: every commit names its action. Decision prior: fewer commits to trace by hand. Evidence: tacit.\n")
+    assert [r["id"] for r in rules(rm)] == ["L3"]
+    assert decision_priors(rm) == [{"id": "L3", "date": "2026-09-04", "state": "open", "superseded_by": []}]
+
+
+def test_rules_raise_no_flag():
+    assert not any("rule" in f for f in flags(_with(RULE)))

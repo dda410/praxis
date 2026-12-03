@@ -12,6 +12,9 @@ Usage:
     praxis capture <a<n>> --slug NAME [--path FILE] -- <command>
     praxis checkpoint [--no-checks] [--color auto|always|never] [--path FILE]
 
+Every subcommand also takes --roadmap SLUG for the roadmap at roadmaps/SLUG/ROADMAP.org; the full
+usage is in docs/praxis-spec.md, section 3.
+
 Exit codes: 0 ok, 1 any violation (or a failed single check), 2 parse error / missing file.
 """
 from __future__ import annotations
@@ -38,14 +41,68 @@ from .write import (WriteError, append_lines, apply, block_text, expect_append, 
                     ledger_line, link_action, next_ledger_id, read_text, set_action)
 
 
-def find_roadmap(start: Path, explicit: str | None) -> tuple[Path, Path]:
+_ROADMAP_SLUG_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+_CLOSED_RE = re.compile(r"^#\+CLOSED:[ \t]*\S", re.MULTILINE)   # a value on the same line: an empty line leaves it open
+
+
+def project_root(path: Path) -> Path:
+    """Where everything about a roadmap runs from (docs/praxis-spec.md, section 1): the folder that
+    holds `roadmaps/` for a file at `<dir>/roadmaps/<slug>/ROADMAP.org`, the file's own folder for any other."""
+    home = path.parent
+    if path.name == "ROADMAP.org" and home.parent.name == "roadmaps":
+        return home.parent.parent
+    return home
+
+
+def _is_open(path: Path) -> bool:
+    """No `#+CLOSED:` with a value in the header. An unreadable file counts as open: the parse will say why."""
+    try:
+        head = path.read_text(encoding="utf-8", errors="replace")[:4096]
+    except OSError:
+        return True
+    return not _CLOSED_RE.search(head.split("\n* ", 1)[0])
+
+
+def find_roadmap(start: Path, explicit: str | None, slug: str | None = None) -> tuple[Path, Path]:
+    """The roadmap a command works on, and its project root. In order: `--path`; `--roadmap <slug>`;
+    an open `./ROADMAP.org`; the only open `roadmaps/*/ROADMAP.org`; a closed `./ROADMAP.org` when no
+    roadmap in a folder is open; otherwise an error that names the open slugs, or says there is none."""
+    if explicit and slug is not None:
+        raise OSError("--path and --roadmap exclude each other")
     if explicit:
         p = Path(explicit).expanduser().resolve()
+    elif slug is not None:
+        if not _ROADMAP_SLUG_RE.match(slug) or slug in (".", ".."):
+            raise OSError(f"--roadmap must be made of letters, digits, '.', '_' or '-', got {slug!r}")
+        p = (start / "roadmaps" / slug / "ROADMAP.org").resolve()
     else:
-        p = (start / "ROADMAP.org").resolve()
+        root_file = (start / "ROADMAP.org").resolve()
+        in_folders = sorted(q for q in (start / "roadmaps").glob("*/ROADMAP.org")
+                            if q.is_file() and _ROADMAP_SLUG_RE.match(q.parent.name) and _is_open(q))
+        if root_file.is_file() and _is_open(root_file):
+            return root_file, root_file.parent   # the roadmap of this very folder, wherever the folder lives
+        elif len(in_folders) == 1:
+            p = in_folders[0].resolve()
+        elif len(in_folders) > 1:
+            names = " ".join(q.parent.name for q in in_folders)
+            raise FileNotFoundError(f"several roadmaps open: {names}; name one with --roadmap")
+        elif root_file.is_file():
+            return root_file, root_file.parent
+        else:
+            raise FileNotFoundError("no ROADMAP.org here")
     if not p.is_file():
         raise FileNotFoundError(f"no ROADMAP.org at {p}")
-    return p, p.parent
+    return p, project_root(p)
+
+
+def _home(rm, root: Path) -> Path:
+    """The roadmap's own folder, where its `traces/` sit: the project root, or `roadmaps/<slug>/` under it."""
+    return root / Path(rm.path).parent
+
+
+def _relative(path: Path, root: Path) -> str:
+    """The roadmap's path as the documents and the messages carry it: from its project root."""
+    return path.relative_to(root).as_posix()
 
 
 def current_branch(root: Path) -> str | None:
@@ -70,9 +127,9 @@ def use_color(mode: str, stream) -> bool:
 
 
 def _load(args) -> tuple:
-    path, root = find_roadmap(Path.cwd(), args.path)
+    path, root = find_roadmap(Path.cwd(), args.path, getattr(args, "roadmap", None))
     text = path.read_text(encoding="utf-8")
-    rm = parse_roadmap(text, path=path.name)
+    rm = parse_roadmap(text, path=_relative(path, root))
     return rm, root
 
 
@@ -130,7 +187,7 @@ def cmd_check(args) -> int:
         return 2
     if args.at:
         try:
-            res = run_check_at(action.check, root, args.at, rm.header.check_timeout)
+            res = run_check_at(action.check, root, args.at, rm.header.check_timeout, home=_home(rm, root))
         except ValueError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2
@@ -150,14 +207,35 @@ def cmd_check(args) -> int:
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
 
-def make_stamp(now: datetime, session: str | None, seconds: bool = False) -> str:
+def make_stamp(now: datetime, session: str | None, seconds: bool = False, name: str | None = None) -> str:
     """`[YYYY-MM-DD Www HH:MM xxxxxxxx]`, weekday in English whatever the locale (docs/praxis-spec.md, section 3:
     the stamp comes from the clock at the moment of the write, never from the model's memory). `seconds=True`
-    writes `HH:MM:SS`; the default stays at the minute for callers that import it (logos)."""
+    writes `HH:MM:SS`; the default stays at the minute, and without a name, for callers that import it (logos).
+    `name` closes the stamp with who wrote: only a roadmap in format 5 may carry it."""
     parts = [now.strftime("%Y-%m-%d"), WEEKDAYS[now.weekday()], now.strftime("%H:%M:%S" if seconds else "%H:%M")]
     if session:
         parts.append(session[:8])
+    if name:
+        parts.append(name)
     return "[" + " ".join(parts) + "]"
+
+
+def signer_name(root: Path) -> str | None:
+    """Who is writing, as git knows them: `git config user.name` read in `root`, whitespace folded,
+    brackets dropped. None when git has no name here, or when what is left does not begin with a
+    letter (the parser would not read it as a name)."""
+    try:
+        proc = subprocess.run(["git", "config", "user.name"], cwd=str(root), capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    name = " ".join(proc.stdout.replace("[", " ").replace("]", " ").split()) if proc.returncode == 0 else ""
+    return name if name[:1].isalpha() else None
+
+
+def _stamp_now(rm, root: Path) -> str:
+    """The stamp of this instant for a write to `rm`: with the writer's name in format 5, without below."""
+    name = signer_name(root) if rm.header.format >= 5 else None
+    return make_stamp(datetime.now(), _session(), seconds=True, name=name)
 
 
 def _session() -> str | None:
@@ -166,12 +244,11 @@ def _session() -> str | None:
 
 def cmd_stamp(args) -> int:
     session = _session()
-    stamp = make_stamp(datetime.now(), session, seconds=True)
     if args.entry:
-        rm, _root = _load(args)
-        print(f"{next_ledger_id(rm)} {stamp}")
+        rm, root = _load(args)
+        print(f"{next_ledger_id(rm)} {_stamp_now(rm, root)}")
     else:
-        print(stamp)
+        print(make_stamp(datetime.now(), session, seconds=True))   # reads no file, and so never a name
     if not session:
         print("no session", file=sys.stderr)
     return 0
@@ -179,14 +256,14 @@ def cmd_stamp(args) -> int:
 
 def _write_target(args) -> tuple:
     """The roadmap to write: its path, root, text as on disk, and the parse of that text."""
-    path, root = find_roadmap(Path.cwd(), args.path)
+    path, root = find_roadmap(Path.cwd(), args.path, getattr(args, "roadmap", None))
     original = read_text(path)
-    return path, root, original, parse_roadmap(original, path=path.name)
+    return path, root, original, parse_roadmap(original, path=_relative(path, root))
 
 
 def _after_write(path: Path, root: Path, new: str) -> None:
     """The violations that can be read without running checks, after a write. Never blocks."""
-    rm = parse_roadmap(new, path=path.name)
+    rm = parse_roadmap(new, path=_relative(path, root))
     viol = violations(rm, None, all_links(rm, root, check_commits=False))
     for aid, codes in viol.items():
         for code in codes:
@@ -198,7 +275,7 @@ def cmd_append(args) -> int:
     path, root, original, rm = _write_target(args)
     text = args.text if args.text is not None else sys.stdin.read()
     try:
-        line = ledger_line(next_ledger_id(rm), make_stamp(datetime.now(), _session(), seconds=True), text)
+        line = ledger_line(next_ledger_id(rm), _stamp_now(rm, root), text)
         new = apply(path, original, lambda lines: append_lines(lines, line), expect_append(line))
     except WriteError as e:
         print(f"error: {e}", file=sys.stderr)
@@ -212,7 +289,7 @@ def cmd_set(args) -> int:
     """An action's state, and optionally its evidence, its done stamp and a ledger entry, all with
     one stamp. Runs no check (docs/praxis-spec.md, section 3, set)."""
     path, root, original, rm = _write_target(args)
-    stamp = make_stamp(datetime.now(), _session(), seconds=True)
+    stamp = _stamp_now(rm, root)
     try:
         entry = ledger_line(next_ledger_id(rm), stamp, args.entry) if args.entry is not None else None
 
@@ -263,7 +340,7 @@ def cmd_capture(args) -> int:
     if not command:
         print("error: no command after --", file=sys.stderr)
         return 2
-    path, code = run_capture(root, args.id, args.slug, command, date.today())
+    path, code = run_capture(root, args.id, args.slug, command, date.today(), home=_home(rm, root))
     print(path.relative_to(root))
     return code
 
@@ -406,6 +483,9 @@ def build_parser() -> argparse.ArgumentParser:
     cp.add_argument("--color", choices=["auto", "always", "never"], default="auto")
     cp.add_argument("--path")
     cp.set_defaults(func=cmd_checkpoint)
+    for command in sub.choices.values():   # every subcommand that names a roadmap by --path names it by slug too
+        command.add_argument("--roadmap", metavar="SLUG",
+                             help="the roadmap at roadmaps/SLUG/ROADMAP.org; without it: ./ROADMAP.org, else the only open one")
     return p
 
 

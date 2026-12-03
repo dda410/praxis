@@ -199,3 +199,17 @@ def test_superseded_ids():
 def test_decision_prior_words_that_begin_with_not_given_are_an_answer():
     assert decision_prior("A rule. Decision prior: not given the season, I expect fewer reverts. Evidence: L3.") == "given"
     assert decision_prior("A rule. Decision prior: not given, asked once. Evidence: L3.") == "not_given"
+
+
+# --- a61: rules ---
+
+def test_rule_entry_and_rule_mark():
+    p = parse_phrase("Rule: every commit names its action. Parole del firmatario: \"regola: …\". Evidence: tacit.")
+    assert p.kind == "rule" and entry_kind("Rule: x.") == "signer"
+    q = parse_phrase("L27 is a rule: how commits are made in this delivery.")
+    assert q.kind == "rule_mark" and q.entry == "L27" and entry_kind("L27 is a rule: x.") == "signer"
+
+
+def test_rule_only_at_the_start_of_an_entry():
+    for t in ("A decision. Rule: not here.", "The phrase `Rule:` is new.", "Rules: plural.", "L27 is a ruler: no.", "a3 is a rule: no."):
+        assert parse_phrase(t).kind == "other"

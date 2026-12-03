@@ -32,8 +32,8 @@ def test_missing_required_header_is_error(key):
 
 def test_unknown_praxis_version_is_error():
     with pytest.raises(ParseError) as e:
-        parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 5"))
-    assert "PRAXIS" in e.value.msg and "5" in e.value.msg and "reads formats 2, 3 and 4" in e.value.msg
+        parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 6"))
+    assert "PRAXIS" in e.value.msg and "6" in e.value.msg and "reads formats 2, 3, 4 and 5" in e.value.msg
 
 
 def test_format_2_and_3_both_parse_and_report_their_version():
@@ -393,10 +393,10 @@ def test_seconds_stamp_in_format_2_file():
     assert parse_roadmap(text).ledger[-1].stamp.time == "16:40:07"
 
 
-def test_format_4_accepted_and_5_refused():
+def test_format_4_accepted_and_5_refused():   # a61: 5 is read now; the refusal moved to 6
     assert parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 4")).header.format == 4
     with pytest.raises(ParseError):
-        parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 5"))
+        parse_roadmap(ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 6"))
 
 
 # ---- a48 voce 7: #+NOT_COMMITS: ----
@@ -414,3 +414,51 @@ def test_not_commits_parsed():
 
 def test_not_commits_absent_is_empty():
     assert parse_roadmap(ROADMAP).header.not_commits == ()
+
+
+# ---- a61: format 5 and the name of who wrote, inside the stamp ----
+
+F5 = ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 5")
+F4 = ROADMAP.replace("#+PRAXIS: 2", "#+PRAXIS: 4")
+
+
+def test_format_5_is_read():
+    assert parse_roadmap(F5).header.format == 5
+
+
+def test_stamp_name_is_read_in_format_5():
+    rm = parse_roadmap(F5 + "- L3 [2026-10-02 Thu 10:00:00 0a1b2c3d Ada Lovelace] x\n"
+                            "- L4 [2026-10-02 Thu 10:01 Zoë de la Cruz] y\n")
+    assert rm.ledger[2].stamp.name == "Ada Lovelace" and rm.ledger[2].stamp.session == "0a1b2c3d"
+    assert rm.ledger[2].stamp.time == "10:00:00" and rm.ledger[2].text == "x"
+    assert rm.ledger[3].stamp.name == "Zoë de la Cruz" and rm.ledger[3].stamp.session is None
+    assert rm.ledger[0].stamp.name is None and rm.ledger[1].stamp.name is None
+
+
+def test_done_stamp_name_is_read_in_format_5():
+    t = F5.replace("- done :: [2026-09-03 Wed 10:12 0a1b2c3d]", "- done :: [2026-09-03 Wed 10:12 0a1b2c3d Ada Lovelace]")
+    rm = parse_roadmap(t)
+    assert rm.action("a1").done.name == "Ada Lovelace" and rm.action("a1").done.session == "0a1b2c3d"
+
+
+def test_stamp_name_needs_format_5():
+    for text in (F4 + "- L3 [2026-10-02 Thu 10:00:00 0a1b2c3d Ada Lovelace] x\n",
+                 F4.replace("- done :: [2026-09-03 Wed 10:12 0a1b2c3d]", "- done :: [2026-09-03 Wed 10:12 0a1b2c3d Ada]")):
+        with pytest.raises(ParseError, match=r"a name in a stamp needs #\+PRAXIS: 5"):
+            parse_roadmap(text)
+
+
+@pytest.mark.parametrize("stamp", ["2026-12-02 Ada Lovelace", "2026-12-02 18:05pm", "2026-12-02 Wed 18:05 5a6acb5f 9lives",
+                                   "2026-12-02 Wed 18:05 Ada [x", "2026-12-02 Wed Ada Lovelace"])
+def test_malformed_stamps_are_not_names(stamp):
+    with pytest.raises(ParseError):
+        parse_roadmap(F5 + f"- L3 [{stamp}] x\n")
+
+
+def test_parse_stamp_refuses_a_name_unless_asked():
+    from praxis.parse import parse_stamp
+    with pytest.raises(ParseError, match="bad stamp"):
+        parse_stamp("2026-10-02 Thu 10:00 0a1b2c3d Ada", 1, "x")
+    s = parse_stamp("2026-10-02 Thu 10:00 0a1b2c3d Ada", 1, "x", names=True)
+    assert s.name == "Ada" and s.session == "0a1b2c3d"
+    assert parse_stamp("2026-10-02 Thu 10:00 0a1b2c3d", 1, "x").name is None

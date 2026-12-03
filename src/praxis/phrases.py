@@ -23,6 +23,8 @@ _ORIENT_INSIDE_RE = re.compile(rf"^Orient inside act(?: {_IDS})?:")
 _PRIOR_RE = re.compile(r"^Registered prior at init:")
 _CASE_RE = re.compile(r"^Case against the prior given:")
 _CLOSED_RE = re.compile(r"^Closed: setpoint met\.")
+_RULE_RE = re.compile(r"^Rule: ")
+_RULE_MARK_RE = re.compile(r"^(?P<entry>L\d+) is a rule: ")
 _STEPWISE_RE = re.compile(r"\bStepwise: (?P<steps>.*?)\.?\s+Prior:")
 _SEEN_FAILING_RE = re.compile(r"\bCheck seen failing on:")
 _AGAINST_PRIOR_RE = re.compile(r"\bAgainst the prior:")
@@ -113,6 +115,10 @@ def parse_phrase(text: str) -> Phrase:
         return Phrase("case")
     if _CLOSED_RE.match(t):
         return Phrase("closed")
+    if _RULE_RE.match(t):   # a decision that holds for the whole delivery and roadmap
+        return Phrase("rule")
+    if m := _RULE_MARK_RE.match(t):   # an entry already written, marked as a rule by a later one
+        return Phrase("rule_mark", entry=m.group("entry"))
     return Phrase("other")
 
 

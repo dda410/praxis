@@ -8,7 +8,7 @@ from .model import (ACCEPTED_FORMATS, DEFAULT_TIMEOUT, FIELD_KEYS, STATES, TODO_
 SECTIONS = ("Setpoint", "Actions", "Ledger")
 FORMAT1_SECTIONS = ("Status", "Remains")
 REQUIRED_HEADERS = ("TITLE", "SIGNER", "OPENED", "PRAXIS", "TODO")
-FORMAT1_MSG = "format 1 file ({what}); praxis reads formats 2, 3 and 4, convert it"
+FORMAT1_MSG = "format 1 file ({what}); praxis reads formats 2 to 5, convert it"
 _HEADER_RE = re.compile(r"^#\+([A-Z_]+):\s*(.*?)\s*$")
 _SECTION_RE = re.compile(r"^\*\s+(.+?)\s*$")
 _ACTION_RE = re.compile(r"^\*\*\s+(.*?)\s*$")
@@ -17,19 +17,37 @@ _CLAUSE_RE = re.compile(r"^- (C\d+) ::\s*(.*)$")
 _MET_BY_RE = re.compile(r"\s*Met by:\s*((?:a\d+\s*)+)$")
 _LEDGER_RE = re.compile(r"^- (L\d+) \[([^\]]*)\]\s*(.*)$")
 _STAMP_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?: ([A-Z][a-z]{2}))?(?: (\d{2}:\d{2}(?::\d{2})?))?(?: ([0-9a-f]{8}))?$")
+# the same stamp with a name after the session; the time is required, so that a word after the
+# date is never taken for a name, and the name holds no bracket
+_STAMP_NAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})(?: ([A-Z][a-z]{2}))?(?: (\d{2}:\d{2}(?::\d{2})?))(?: ([0-9a-f]{8}))? ([^\[\]]+)$")
+NAME_NEEDS_5 = "a name in a stamp needs #+PRAXIS: 5"
 _ACTION_ID_RE = re.compile(r"^a\d+$")
 
 
-def parse_stamp(inner: str, line: int, path: str) -> Stamp:
-    m = _STAMP_RE.match(inner.strip())
+def parse_stamp(inner: str, line: int, path: str, names: bool = False) -> Stamp:
+    """`names=False` reads the stamp of formats 2 to 4, as every importer of this function expects
+    (a name is then a bad stamp); `names=True` also reads the name of format 5."""
+    return _stamp(inner, line, path, 5 if names else None)
+
+
+def _stamp(inner: str, line: int, path: str, fmt: int | None) -> Stamp:
+    """`fmt` is the roadmap's format, or None for a caller with no roadmap: a stamp that carries a
+    name is read at 5, refused with its own message below 5, and a plain bad stamp with None."""
+    m, name = _STAMP_RE.match(inner.strip()), None
+    if not m and fmt is not None:
+        nm = _STAMP_NAME_RE.match(inner.strip())
+        if nm and nm.group(5).strip()[:1].isalpha():
+            if fmt < 5:
+                raise ParseError(line, NAME_NEEDS_5, path)
+            m, name = nm, nm.group(5).strip()
     if not m:
         raise ParseError(line, f"bad stamp [{inner}] (expected YYYY-MM-DD, optional weekday Www, HH:MM or HH:MM:SS, 8-hex session, in that order)", path)
-    date, _weekday, hhmm, _session = m.groups()
+    date, _weekday, hhmm, _session = m.groups()[:4]
     try:
         datetime.strptime(f"{date} {hhmm or '00:00'}", "%Y-%m-%d %H:%M:%S" if hhmm and hhmm.count(":") == 2 else "%Y-%m-%d %H:%M")
     except ValueError:
         raise ParseError(line, f"bad stamp [{inner}] (date or time does not exist)", path)
-    return Stamp(*m.groups())
+    return Stamp(*m.groups()[:4], name)
 
 
 def parse_roadmap(text: str, path: str = "ROADMAP.org") -> Roadmap:
@@ -103,8 +121,8 @@ def parse_roadmap(text: str, path: str = "ROADMAP.org") -> Roadmap:
                     format=version, recontact=recontact, not_commits=not_commits)
     rm = Roadmap(path=path, header=header)
     rm.clauses = _parse_setpoint(sections["Setpoint"], path)
-    rm.actions = _parse_actions(sections["Actions"], path)
-    rm.ledger = _parse_ledger(sections["Ledger"], path)
+    rm.actions = _parse_actions(sections["Actions"], path, version)
+    rm.ledger = _parse_ledger(sections["Ledger"], path, version)
     known = {a.id for a in rm.actions}
     for c in rm.clauses:
         for aid in c.met_by:
@@ -140,7 +158,7 @@ def _parse_setpoint(body: list[tuple[int, str]], path: str) -> list[Clause]:
     return clauses
 
 
-def _parse_actions(body: list[tuple[int, str]], path: str) -> list[Action]:
+def _parse_actions(body: list[tuple[int, str]], path: str, fmt: int = 2) -> list[Action]:
     actions: list[Action] = []
     seen: set[str] = set()
     head: tuple[int, str, str, str] | None = None  # (line, state, id, title)
@@ -157,7 +175,7 @@ def _parse_actions(body: list[tuple[int, str]], path: str) -> list[Action]:
             raw = fields["done"].strip()
             if not (raw.startswith("[") and raw.endswith("]")):
                 raise ParseError(field_lines["done"], f"done must be a stamp in brackets, got {raw!r}", path)
-            done = parse_stamp(raw[1:-1], field_lines["done"], path)
+            done = _stamp(raw[1:-1], field_lines["done"], path, fmt)
         actions.append(Action(id_, title, state, fields.get("source", "").strip(),
                               fields.get("evidence", "").strip(), fields.get("check", "").strip(),
                               done, line))
@@ -201,7 +219,7 @@ def _parse_actions(body: list[tuple[int, str]], path: str) -> list[Action]:
     return actions
 
 
-def _parse_ledger(body: list[tuple[int, str]], path: str) -> list[LedgerEntry]:
+def _parse_ledger(body: list[tuple[int, str]], path: str, fmt: int = 2) -> list[LedgerEntry]:
     entries: list[LedgerEntry] = []
     last_n = 0
     for i, line in body:
@@ -213,7 +231,7 @@ def _parse_ledger(body: list[tuple[int, str]], path: str) -> list[LedgerEntry]:
             if n <= last_n:
                 raise ParseError(i, f"ledger id {m.group(1)} must be greater than L{last_n}: the ledger is append-only, ids strictly increase", path)
             last_n = n
-            entries.append(LedgerEntry(m.group(1), parse_stamp(m.group(2), i, path), m.group(3), i))
+            entries.append(LedgerEntry(m.group(1), _stamp(m.group(2), i, path, fmt), m.group(3), i))
         elif line.startswith((" ", "\t")) and entries:
             entries[-1].text = (entries[-1].text + " " + s).strip()
         else:

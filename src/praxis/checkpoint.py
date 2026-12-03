@@ -81,6 +81,10 @@ def build_checkpoint(doc: dict, today: date | None = None) -> list[Block]:
         glyph = GLYPHS[a["result"]]
         blocks.append(Block(a["id"], f"{a['id']} {a['state']} {glyph} {a['title']}", _order(by_id.get(a["id"], []))))
     blocks.append(Block("unmentioned", "entries naming no clause or action", _order(unmentioned)))
+    rules = [{**e, "markers": e["markers"] + ([f"amended by {' '.join(r['superseded_by'])}"] if r["superseded_by"] else [])}
+             for r in doc.get("rules") or [] for e in ledger if e["id"] == r["id"]]
+    if rules:
+        blocks.append(Block("rules", "rules", rules))
     asks = _asks_lines(doc, today or date.today())
     if asks:
         blocks.append(Block("asks", "asks", lines=asks))
@@ -102,7 +106,7 @@ def checkpoint_view(blocks: list[Block], color: bool = False) -> str:
         if not b.entries:
             lines.append(paint("  (no entry)", DIM))
         for e in b.entries:
-            stamp = format_stamp(Stamp(e["date"], None, e["time"], e["session"]))
+            stamp = format_stamp(Stamp(e["date"], None, e["time"], e["session"], e.get("name")))
             marks = "".join(f" ⟂ {m}" for m in e["markers"])
             lines.append(f"  {paint(e['id'], BOLD)} {paint(stamp, DIM)}{marks} {e['text']}")
     return "\n".join(lines)

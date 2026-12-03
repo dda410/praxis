@@ -179,6 +179,26 @@ def _decision_rows(roadmap: Roadmap) -> list[dict]:
     return out
 
 
+def rules(roadmap: Roadmap) -> list[dict]:
+    """The rules of the delivery, in file order (docs/praxis-spec.md, section 2): the signer entries
+    that open with `Rule:`, and those an `L<n> is a rule:` entry written after them names. None is
+    ever dropped: `superseded_by` lists the later signer entries that say they supersede it, in
+    whole or in part, and the reader sees the rule with what changed it."""
+    kinds = [parse_phrase(e.text) for e in roadmap.ledger]
+    at = {e.id: i for i, e in enumerate(roadmap.ledger)}
+    ruled = {e.id for e, p in zip(roadmap.ledger, kinds) if p.kind == "rule"}
+    for i, p in enumerate(kinds):
+        j = at.get(p.entry) if p.kind == "rule_mark" else None
+        if j is not None and j < i and kinds[j].kind != "rule_mark" and entry_kind(roadmap.ledger[j].text) == "signer":
+            ruled.add(p.entry)
+    out = []
+    for i, e in enumerate(roadmap.ledger):
+        if e.id in ruled:
+            by = [l.id for l in roadmap.ledger[i + 1:] if entry_kind(l.text) == "signer" and e.id in superseded_ids(l.text)]
+            out.append({"id": e.id, "date": e.stamp.date, "superseded_by": by})
+    return out
+
+
 def asks(roadmap: Roadmap) -> dict:
     """How often each question was posed and how it was answered (docs/praxis-spec.md, section 3,
     JSON). `verdict` and `read` count the DONE actions whose last gate entry carries `Asked:` with

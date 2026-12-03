@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from .model import PENDING_EXIT, CheckResult, Roadmap
 
-_TRACES_RE = re.compile(r"(?<![\w/.-])(traces/[\w./*?\[\]-]+)")
+_TRACES_RE = re.compile(r"(?<![\w/.-])((?:roadmaps/[\w.-]+/)?traces/[\w./*?\[\]-]+)")
 
 
 def unclosable_paths(cmd: str, root: Path) -> list[str]:
@@ -46,10 +46,11 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", *args], cwd=str(root), capture_output=True, text=True, timeout=60)
 
 
-def run_check_at(cmd: str, root: Path, commit: str, timeout: int) -> CheckResult:
+def run_check_at(cmd: str, root: Path, commit: str, timeout: int, home: Path | None = None) -> CheckResult:
     """Run a check against a past commit (docs/praxis-spec.md, section 3, check --at): in a temporary
-    detached worktree of that commit, with `traces/` and `ROADMAP.org` of `root` linked in when the
-    commit does not carry them, removed afterwards whatever happens. Raises ValueError when `root`
+    detached worktree of that commit, with `traces/` and `ROADMAP.org` of the roadmap's `home`
+    (`root` itself unless the roadmap lives in `roadmaps/<slug>/`) linked in at the same place when
+    the commit does not carry them, removed afterwards whatever happens. Raises ValueError when `root`
     is not in a git work tree or `commit` names no commit. Untracked files other than those two are
     absent, and a package installed in editable mode still imports the current tree's code."""
     import shutil
@@ -68,9 +69,11 @@ def run_check_at(cmd: str, root: Path, commit: str, timeout: int) -> CheckResult
             raise ValueError(f"git worktree add failed: {added.stderr.strip()}")
         here = wt / prefix
         here.mkdir(parents=True, exist_ok=True)
+        inside = Path(home).resolve().relative_to(Path(root).resolve()) if home is not None else Path(".")
+        (here / inside).mkdir(parents=True, exist_ok=True)
         for name in ("traces", "ROADMAP.org"):
-            if (Path(root) / name).exists() and not (here / name).exists():
-                (here / name).symlink_to(Path(root).resolve() / name)
+            if (Path(root) / inside / name).exists() and not (here / inside / name).exists():
+                (here / inside / name).symlink_to(Path(root).resolve() / inside / name)
         return run_check(cmd, here, timeout)
     finally:
         _git(root, "worktree", "remove", "--force", str(wt))
