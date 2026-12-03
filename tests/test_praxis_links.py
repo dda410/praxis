@@ -170,3 +170,59 @@ def test_mentions_skip_other_roadmap_refs():
 def test_external_refs():
     from praxis.links import external_refs
     assert external_refs("x other-project#a12, logos#L16; a3; logos#L16") == ["other-project#a12", "logos#L16"]
+
+
+# --- a short hash made of digits only (L90: about one commit in twenty-seven) ---
+
+def _digit_only_commit(repo: Path) -> str:
+    """A commit of `repo` whose 7-character short hash has no letter: commit objects are written
+    with `git commit-tree` on the empty tree, one message after another, until one comes out so."""
+    git = ["git", "-c", "user.email=t@t", "-c", "user.name=t"]
+    tree = subprocess.check_output(git + ["write-tree"], cwd=repo, text=True).strip()
+    for i in range(5000):
+        sha = subprocess.check_output(git + ["commit-tree", tree, "-m", f"n{i}"], cwd=repo, text=True).strip()
+        if sha[:7].isdigit():
+            return sha[:7]
+    raise AssertionError("no digit-only short hash in 5000 commits")
+
+
+def test_digit_only_short_hash_of_a_real_commit_is_a_commit_link(tmp_path: Path):
+    from praxis.links import text_links
+    make_repo(tmp_path)
+    sha = _digit_only_commit(tmp_path)
+    links = text_links(f"head at {sha}; old hash f00dfa1; 879555 bytes on 20261116, ticket 1234567.", set(), tmp_path)
+    assert links == [Link("commit", sha, "text", True), Link("commit", "f00dfa1", "text", False)]
+
+
+def test_digit_only_hash_resolves_in_ledger_and_action_links(tmp_path: Path):
+    from praxis.links import all_links, ledger_links
+    from praxis.parse import parse_roadmap
+    from tests.praxis_helpers import ROADMAP
+    make_repo(tmp_path)
+    sha = _digit_only_commit(tmp_path)
+    text = ROADMAP.replace("- source :: parser branch ab12cd3", f"- source :: parser branch {sha}")
+    rm = parse_roadmap(text + f"- L3 [2026-10-02 Thu] Recontact: head at {sha}, run 20261002 of the pipeline.\n")
+    assert [(l.ref, l.resolved) for l in ledger_links(rm, tmp_path)["L3"] if l.kind == "commit"] == [(sha, True)]
+    assert [(l.ref, l.resolved) for l in all_links(rm, tmp_path)["a2"] if l.kind == "commit"] == [(sha, True)]
+
+
+def test_digit_only_numbers_never_reach_the_commit_flag(tmp_path: Path):
+    from praxis.invariants import flags
+    from praxis.links import all_links, ledger_links
+    from praxis.parse import parse_roadmap
+    from tests.praxis_helpers import ROADMAP
+    make_repo(tmp_path)
+    rm = parse_roadmap(ROADMAP + "- L3 [2026-10-02 Thu] Recontact: run 20261002, 1764612345 seconds, ticket 1234567.\n")
+    out = flags(rm, links=all_links(rm, tmp_path), ledger_links=ledger_links(rm, tmp_path))
+    assert not any("20261002" in f or "1764612345" in f or "1234567" in f for f in out)
+
+
+def test_digit_only_token_is_no_commit_where_nothing_can_be_resolved(tmp_path: Path):
+    from praxis.links import text_links
+    assert [l.ref for l in text_links("head at 1234567 and deadbee1", set(), None)] == ["deadbee1"]
+    assert [l.ref for l in text_links("head at 1234567 and deadbee1", set(), tmp_path, check_commits=False)] == ["deadbee1"]
+
+
+def test_commit_tokens_still_asks_for_a_letter():
+    from praxis.links import commit_tokens
+    assert commit_tokens("head at 1234567 and deadbee1, sha256 abcdef1234") == ["deadbee1"]

@@ -2,7 +2,7 @@
 
 Three kinds are exact enough to check: `ledger L<n>` (an entry id), `traces/<path>`
 (a captured file; `*`, `?` and `{a,b}` patterns allowed), and a repo-local commit
-hash. Everything else in a source (verbal grounds, URLs, pipeline numbers, other
+hash (7 to 40 hex characters; one made of digits only counts when git finds it here). Everything else in a source (verbal grounds, URLs, pipeline numbers, other
 repos' commits) is a reference the CLI cannot reach and is left as text.
 
 Commits are resolved in one `git cat-file --batch-check` per document (docs/praxis-spec.md, section 1, Flags: a
@@ -24,6 +24,8 @@ from .model import Action, Roadmap
 LEDGER_RE = re.compile(r"ledger (L\d+)")
 TRACE_RE = re.compile(r"traces/\S+")
 COMMIT_RE = re.compile(r"(?<![0-9a-zA-Z/])(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}(?![0-9a-zA-Z])")
+# the same shape with no letter asked for: a hash of digits only is a commit when git finds it, a number otherwise
+HEX_RE = re.compile(r"(?<![0-9a-zA-Z/])[0-9a-f]{7,40}(?![0-9a-zA-Z])")
 TRAILING = ".,;:)]}…'\""
 MENTION_RE = re.compile(r"(?<![A-Za-z0-9])([aCL])(\d+)(?:-\1(\d+))?(?![A-Za-z0-9])")
 # `<name>#a12`: an id of another roadmap (docs/praxis-spec.md, section 3, context); never a mention of this file
@@ -112,8 +114,20 @@ def _tokens(text: str, rx: re.Pattern) -> list[str]:
 
 
 def commit_tokens(text: str) -> list[str]:
-    """Commit-shaped tokens of a text, sha256 digests excluded."""
+    """Commit-shaped tokens of a text, sha256 digests excluded: 7 to 40 hex characters with at
+    least one letter, so that a number is not taken for a commit."""
     return [ref for ref in _tokens(text, COMMIT_RE) if not re.search(rf"sha256\s*{re.escape(ref)}", text)]
+
+
+def commit_candidates(text: str) -> list[str]:
+    """`commit_tokens` plus the tokens of the same length made of digits only, in order of first
+    appearance. About one short hash in twenty-seven has no letter (docs/praxis-spec.md, section 1,
+    Flags): a digit-only token is a commit only when git finds it here, and is dropped otherwise."""
+    return [ref for ref in _tokens(text, HEX_RE) if not re.search(rf"sha256\s*{re.escape(ref)}", text)]
+
+
+def _is_commit(ref: str, resolved: dict[str, bool | None]) -> bool:
+    return not ref.isdigit() or resolved.get(ref) is True
 
 
 def text_links(text: str, ledger_ids: set[str], root: Path | None, field: str = "text",
@@ -126,11 +140,12 @@ def text_links(text: str, ledger_ids: set[str], root: Path | None, field: str = 
         out.append(Link("ledger", ref, field, ref in ledger_ids))
     for ref in _tokens(text, TRACE_RE):
         out.append(Link("trace", ref, field, None if root is None else trace_exists(root, ref)))
-    commits = commit_tokens(text)
+    commits = commit_candidates(text)
     if resolved is None:
         resolved = resolve_commits(root, commits) if root is not None and check_commits else {}
     for ref in commits:
-        out.append(Link("commit", ref, field, resolved.get(ref)))
+        if _is_commit(ref, resolved):
+            out.append(Link("commit", ref, field, resolved.get(ref)))
     return out
 
 
@@ -150,7 +165,7 @@ def links_of(action: Action, roadmap: Roadmap, root: Path | None,
 def _resolve_for(texts: list[str], root: Path | None, check_commits: bool) -> dict[str, bool | None]:
     """One batch for every commit token of `texts`; an empty map when nothing can be checked
     (then every commit link reads None, as before)."""
-    tokens = [t for text in texts for t in commit_tokens(text)]
+    tokens = [t for text in texts for t in commit_candidates(text)]
     if root is None or not check_commits or not tokens:
         return {t: None for t in tokens}
     return resolve_commits(root, tokens)

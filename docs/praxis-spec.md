@@ -190,7 +190,7 @@ violations, and free to change without a version bump:
 | `a<n>: done stamp has no session` | the `done` stamp carries no session |
 | `a<n>: check never seen failing` | a `DONE` action no `gate result:` or `reverted to STRT:` entry names with a result other than `passed`, and no gate result names with `Check seen failing on:`. Weak by design: it catches a check never exercised to failure, not one that fails for the wrong reason |
 | `a<n>: prior not resolved` | a `DONE` action whose last `gate result:` entry carrying `Against the prior:` is followed by no `prior resolved:` entry naming it. A verdict written before that gate entry does not count: a new gate reopens the question. An action no gate entry names with the phrase never carries it: one gated before the phrase existed, or one `orient` brought to `DONE` with no gate of `act` before. An action `orient` brings to `DONE` after a `pending` or failed gate that carried the line is flagged like any other |
-| `commits not in this repo: <sha> (<where>), …` | every commit-shaped token in `source`, `evidence` or ledger text that `git cat-file -e` cannot find here; `<where>` is `a<n> source`, `a<n> evidence` or `L<n>`; tokens after `sha256` are skipped, and so are the tokens listed in `#+NOT_COMMITS:` and the sessions of the file's own stamps (ledger and `done`). Permanent for a roadmap that cites another repository, which is the honest reading |
+| `commits not in this repo: <sha> (<where>), …` | every commit-shaped token in `source`, `evidence` or ledger text that `git cat-file -e` cannot find here; `<where>` is `a<n> source`, `a<n> evidence` or `L<n>`; tokens after `sha256` are skipped, and so are the tokens listed in `#+NOT_COMMITS:` and the sessions of the file's own stamps (ledger and `done`). Permanent for a roadmap that cites another repository, which is the honest reading. A commit-shaped token is 7 to 40 hex characters with at least one letter; a token of that length made of digits only (about one short hash in twenty-seven) is read as a commit when `git cat-file` finds it in this repository, and is left as a number otherwise, so it never reaches this flag |
 | `work since L<n>: <k> files changed after its stamp (<names>)` | files `git status --porcelain` lists whose modification time is later than the last ledger entry's stamp; a date-only stamp counts as its end of day; silent outside a git repository |
 | `recontact: <line>` | one per output line of the `#+RECONTACT:` command when it exits non-zero |
 
@@ -692,7 +692,9 @@ for an unanswered question and the table of `status` does not change.
   not run.
 - `links` lists the down-links found in `source` and `evidence`
   (`commit`, `trace`, `ledger`), each with `resolved` true, false, or
-  null when not checkable here.
+  null when not checkable here. A hash made of digits only is listed
+  when git finds it in this repository, with `resolved` true, and is
+  not listed otherwise.
 - `prior` is where the action's prior stands, read from the ledger and
   never written: `unresolved` when the last `gate result:` entry
   carrying `Against the prior:` has no `prior resolved:` entry after it
