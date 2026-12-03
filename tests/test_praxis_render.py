@@ -24,15 +24,15 @@ def _doc(text=ROADMAP, results="default", branch="x.y.z"):
 def test_to_dict_matches_schema():
     d = _doc()
     assert set(d) == {"path", "branch", "format", "title", "signer", "opened", "closed",
-                      "setpoint", "actions", "ledger", "recontact", "flags", "summary"}
+                      "setpoint", "actions", "ledger", "decision_priors", "recontact", "flags", "summary"}
     assert d["format"] == 2 and d["branch"] == "x.y.z" and d["closed"] is None
     assert d["title"] == "orrery x.y.z — roadmap"
     c1 = d["setpoint"][0]
     assert c1 == {"id": "C1", "text": "tag vx.y.z on main.", "met_by": ["a1", "a7"], "met": False}
     a1 = d["actions"][0]
     assert set(a1) == {"id", "title", "state", "source", "evidence", "check", "done", "result", "violations",
-                       "clauses", "reaches", "links", "prior"}
-    assert a1["links"] == [] and a1["prior"] is None
+                       "clauses", "reaches", "links", "prior", "read"}
+    assert a1["links"] == [] and a1["prior"] is None and a1["read"] is None
     assert a1["done"] == {"date": "2026-09-03", "time": "10:12", "session": "0a1b2c3d"}
     assert a1["clauses"] == ["C1"] and a1["result"] == "passed"
     a3 = d["actions"][2]
@@ -40,6 +40,7 @@ def test_to_dict_matches_schema():
     assert d["ledger"][0] == {"id": "L1", "date": "2026-09-03", "time": None, "session": None, "kind": "signer",
                               "text": "Parser-first replaces benchmark-first; benchmark attempt archived. Evidence: 1234567, 2b3c4d5."}
     assert d["ledger"][1]["session"] == "0a1b2c3d" and d["ledger"][1]["time"] == "16:40" and d["ledger"][1]["id"] == "L2"
+    assert all(n == 0 for q in d["summary"].pop("asks").values() for n in q.values())
     assert d["summary"] == {"done": 1, "open": 5, "signal": 1, "clauses": 3, "clauses_met": 0,
                             "violations": 0, "phantoms": 0,
                             "priors": {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 0}}
@@ -359,5 +360,30 @@ def test_existing_roadmap_gains_only_the_new_fields():
     assert not any("prior" in f for f in d["flags"])
     assert table_view(d).rstrip().endswith("done 1  open 5  signal 1  clauses 0/3  violations 0  phantoms 0")
     assert set(d["actions"][0]) == {"id", "title", "state", "source", "evidence", "check", "done", "result",
-                                    "violations", "clauses", "reaches", "links", "prior"}
-    assert set(d["summary"]) == {"done", "open", "signal", "clauses", "clauses_met", "violations", "phantoms", "priors"}
+                                    "violations", "clauses", "reaches", "links", "prior", "read"}
+    assert d["decision_priors"] == []
+    assert set(d["summary"]) == {"done", "open", "signal", "clauses", "clauses_met", "violations", "phantoms", "priors", "asks"}
+    assert all(n == 0 for q in d["summary"]["asks"].values() for n in q.values())
+
+
+# --- what was read, the priors of decisions, the counts of the questions (section 3, JSON) ---
+
+ASKED = "- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: a rebase was needed. Asked: verdict; read. Choices not asked for: none.\n"
+READ = "- L4 [2026-09-04 Thu] a1 read: the summary. I trusted the tests.\n"
+DECISION = "- L5 [2026-09-05 Fri] C1 now says x. Decision prior: fewer reverts by the end of the month. Evidence: L1.\n"
+
+
+def test_to_dict_carries_read_and_decision_priors():
+    d = _doc(ROADMAP + ASKED + READ + DECISION)
+    assert d["actions"][0]["read"] == "the_summary" and d["actions"][1]["read"] is None
+    assert d["decision_priors"] == [{"id": "L5", "date": "2026-09-05", "state": "open", "superseded_by": []}]
+    assert d["summary"]["asks"]["read"]["answered"] == 1 and d["summary"]["asks"]["decision_prior"]["open"] == 1
+    assert _doc(ROADMAP + ASKED)["actions"][0]["read"] == "unanswered"
+    assert _doc()["decision_priors"] == [] and _doc()["actions"][0]["read"] is None
+    json.dumps(d)
+
+
+def test_table_view_is_unchanged_by_the_new_phrases():
+    gate_of_a52 = "- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: a rebase was needed. Choices not asked for: none.\n"
+    assert table_view(_doc(ROADMAP + ASKED + READ + DECISION)) == table_view(_doc(ROADMAP + gate_of_a52))
+    assert table_view(_doc(ROADMAP + DECISION.replace("L5", "L3"))) == table_view(_doc())

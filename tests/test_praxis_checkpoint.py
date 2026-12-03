@@ -54,3 +54,55 @@ def test_view_prints_markers_and_folds_entries():
     out = checkpoint_view(build_checkpoint(_doc()))
     assert "⟂ supersedes" in out and "⟂ stepwise" in out and "L7" in out
     assert "\n  " not in out.split("L7")[1].split("\n")[0]   # one line per entry
+
+
+# --- the block of the questions (docs/praxis-spec.md, section 3, checkpoint) ---
+
+from datetime import date
+
+ASKS = """\
+- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: a rebase was needed. Asked: verdict; read. Choices not asked for: none.
+- L4 [2026-09-04 Thu] a1 prior resolved: refuted. Read: the summary. I expected no rebase.
+- L5 [2026-09-05 Fri] C1 now says x. Decision prior: fewer reverts by the end of the month. Evidence: L1.
+- L6 [2026-09-06 Sat] A rule for commits. Decision prior: not given, asked once. Evidence: tacit.
+- L7 [2026-09-07 Sun] C1 says y; supersedes the entry of 2026-09-05 (L5), which stood 2 days. Evidence: L5.
+"""
+
+
+def _asks_doc(ledger: str = ASKS):
+    rm = parse_roadmap(ROADMAP + ledger)
+    results = {a.id: CheckResult("passed", 0) for a in rm.actions}
+    return to_dict(rm, results, {a.id: [] for a in rm.actions}, "x.y.z")
+
+
+def test_asks_block_absent_without_the_new_phrases():
+    assert [b.id for b in build_checkpoint(_doc())][-1] == "unmentioned"
+    assert "asks" not in checkpoint_view(build_checkpoint(_doc()))
+
+
+def test_asks_block_lines():
+    block = build_checkpoint(_asks_doc(), today=date(2026, 9, 17))[-1]
+    assert block.id == "asks" and block.head == "asks" and block.entries == []
+    assert block.lines == [
+        "verdict         asked 1  answered 1  bare 0",
+        "read            asked 1  answered 1  bare 0  the work 0  the summary 1  nothing 0",
+        "decision prior  asked 2  answered 1  bare 0  open 1  confirmed 0  refuted 0  not readable 0  superseded 1",
+        "  L5  open  12 days  superseded by L7",
+    ]
+
+
+def test_asks_block_lists_only_open_decision_priors_oldest_first():
+    ledger = ASKS + ("- L8 [2026-09-08 Mon] C2 says z. Decision prior: one more signal closed. Evidence: L1.\n"
+                     "- L9 [2026-09-09 Tue] L5 prior resolved: confirmed. Fewer reverts indeed.\n")
+    lines = build_checkpoint(_asks_doc(ledger), today=date(2026, 9, 10))[-1].lines
+    assert lines[3:] == ["  L8  open  2 days"]
+
+
+def test_asks_block_is_printed_as_it_is_and_has_no_empty_marker():
+    out = checkpoint_view(build_checkpoint(_asks_doc(), today=date(2026, 9, 17)))
+    tail = out.splitlines()[-5:]
+    assert tail == ["asks",
+                    "verdict         asked 1  answered 1  bare 0",
+                    "read            asked 1  answered 1  bare 0  the work 0  the summary 1  nothing 0",
+                    "decision prior  asked 2  answered 1  bare 0  open 1  confirmed 0  refuted 0  not readable 0  superseded 1",
+                    "  L5  open  12 days  superseded by L7"]

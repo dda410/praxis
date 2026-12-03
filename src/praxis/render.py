@@ -1,7 +1,7 @@
 """Roadmap + results -> JSON document (spec schema, format 2) and a human table view."""
 from __future__ import annotations
 import re
-from .invariants import clause_met, flags, prior_states, summary, uplinks
+from .invariants import clause_met, decision_priors, flags, prior_states, read_states, summary, uplinks
 from .links import Link, mentions
 from .model import CheckResult, LedgerEntry, Roadmap, Stamp
 from .phrases import entry_kind
@@ -32,7 +32,7 @@ def to_dict(roadmap: Roadmap, results: dict[str, CheckResult] | None,
             ledger_links: dict[str, list[Link]] | None = None, work: list[str] | None = None) -> dict:
     setpoint = [{"id": c.id, "text": c.text, "met_by": list(c.met_by), "met": clause_met(roadmap, c)}
                 for c in roadmap.clauses]
-    actions, reaches, priors = [], uplinks(roadmap), prior_states(roadmap)
+    actions, reaches, priors, read = [], uplinks(roadmap), prior_states(roadmap), read_states(roadmap)
     for a in roadmap.actions:
         actions.append({
             "id": a.id, "title": a.title, "state": a.state, "source": a.source,
@@ -44,6 +44,7 @@ def to_dict(roadmap: Roadmap, results: dict[str, CheckResult] | None,
             "links": [{"kind": l.kind, "ref": l.ref, "field": l.field, "resolved": l.resolved}
                       for l in (links or {}).get(a.id, [])],
             "prior": priors[a.id],
+            "read": read[a.id],
         })
     ledger = [{"id": e.id, **_stamp(e.stamp), "kind": entry_kind(e.text), "text": e.text} for e in roadmap.ledger]
     h = roadmap.header
@@ -51,6 +52,7 @@ def to_dict(roadmap: Roadmap, results: dict[str, CheckResult] | None,
         "path": roadmap.path, "branch": branch, "format": roadmap.header.format,
         "title": h.title, "signer": h.signer, "opened": h.opened, "closed": h.closed,
         "setpoint": setpoint, "actions": actions, "ledger": ledger,
+        "decision_priors": decision_priors(roadmap),
         "recontact": recontact,
         "flags": flags(roadmap, results, recontact=recontact, links=links, ledger_links=ledger_links, work=work),
         "summary": summary(roadmap, viol),

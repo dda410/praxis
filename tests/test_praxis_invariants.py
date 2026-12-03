@@ -1,5 +1,5 @@
 from __future__ import annotations
-from praxis.invariants import clause_met, flags, prior_states, summary, uplinks, violations
+from praxis.invariants import asks, clause_met, decision_priors, flags, prior_states, read_states, summary, uplinks, violations
 from praxis.model import CheckResult
 from praxis.parse import parse_roadmap
 from tests.praxis_helpers import ROADMAP
@@ -82,7 +82,8 @@ def test_summary_counts():
     rm = parse_roadmap(ROADMAP)
     s = summary(rm, violations(rm, _results(a1="failed")))
     assert s == {"done": 1, "open": 5, "signal": 1, "clauses": 3, "clauses_met": 0, "violations": 1, "phantoms": 0,
-                 "priors": {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 0}}
+                 "priors": {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 0},
+                 "asks": ZERO_ASKS}
 
 
 def test_dangling_link_only_from_ledger_and_trace_links():
@@ -368,3 +369,165 @@ def test_action_set_done_with_no_gate_entry_is_not_flagged():
     rm = parse_roadmap(text)
     assert prior_states(rm)["a2"] is None
     assert not any(f.startswith("a2: prior") for f in flags(rm))
+
+
+# --- the questions posed and how they were answered (docs/praxis-spec.md, section 3, JSON) ---
+
+ASKED = "- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: a rebase was needed. Asked: verdict; read. Choices not asked for: none.\n"
+ZERO_ASKS = {
+    "verdict": {"asked": 0, "answered": 0, "bare": 0},
+    "read": {"asked": 0, "answered": 0, "bare": 0, "the_work": 0, "the_summary": 0, "nothing": 0},
+    "decision_prior": {"asked": 0, "answered": 0, "open": 0, "confirmed": 0, "refuted": 0,
+                       "not_readable": 0, "bare": 0, "superseded": 0},
+}
+DECISION = "- L3 [2026-09-04 Thu] C1 now says x. Decision prior: fewer reverts by the end of the month. Evidence: L1.\n"
+
+
+def test_asks_are_all_zero_without_the_new_phrases():
+    rm = parse_roadmap(ROADMAP)
+    assert asks(rm) == ZERO_ASKS
+    assert decision_priors(rm) == []
+    assert read_states(rm) == {f"a{i}": None for i in range(1, 8)}
+
+
+def test_gate_with_asked_counts_the_questions_posed():
+    rm = _with(ASKED)
+    a = asks(rm)
+    assert a["verdict"] == {"asked": 1, "answered": 0, "bare": 0}
+    assert a["read"]["asked"] == 1 and a["read"]["answered"] == 0
+    assert read_states(rm)["a1"] == "unanswered"
+
+
+def test_read_answer_after_the_gate():
+    rm = _with(ASKED, "- L4 [2026-09-04 Thu] a1 read: the summary. I trusted the tests.\n")
+    assert asks(rm)["read"] == {"asked": 1, "answered": 1, "bare": 0, "the_work": 0, "the_summary": 1, "nothing": 0}
+    assert read_states(rm)["a1"] == "the_summary"
+    assert asks(rm)["verdict"]["answered"] == 0
+
+
+def test_bare_read_answer():
+    rm = _with(ASKED, "- L4 [2026-09-04 Thu] a1 read: nothing.\n")
+    r = asks(rm)["read"]
+    assert r["nothing"] == 1 and r["bare"] == 1 and read_states(rm)["a1"] == "nothing"
+
+
+def test_one_entry_answers_both():
+    rm = _with(ASKED, "- L4 [2026-09-04 Thu] a1 prior resolved: confirmed. Read: the work. As I said.\n")
+    a = asks(rm)
+    assert a["verdict"] == {"asked": 1, "answered": 1, "bare": 0}
+    assert a["read"]["answered"] == 1 and a["read"]["the_work"] == 1 and a["read"]["bare"] == 0
+
+
+def test_one_bare_entry_is_bare_for_both():
+    rm = _with(ASKED, "- L4 [2026-09-04 Thu] a1 prior resolved: confirmed. Read: nothing.\n")
+    a = asks(rm)
+    assert a["verdict"]["bare"] == 1 and a["read"]["bare"] == 1
+
+
+def test_last_read_answer_wins():
+    rm = _with(ASKED, "- L4 [2026-09-04 Thu] a1 read: nothing.\n", "- L5 [2026-09-05 Fri] a1 read: the work. I went back to it.\n")
+    r = asks(rm)["read"]
+    assert r["the_work"] == 1 and r["nothing"] == 0 and r["bare"] == 0
+
+
+def test_answer_before_the_last_gate_does_not_count():
+    rm = _with(ASKED, "- L4 [2026-09-04 Thu] a1 prior resolved: confirmed. Read: the work. Fine.\n",
+               "- L5 [2026-09-05 Fri] a1 reverted to STRT: check failed. The tag vanished.\n",
+               "- L6 [2026-09-05 Fri] a1 gate result: passed. Again. Against the prior: no rebase. Asked: verdict; read. Choices not asked for: none.\n")
+    a = asks(rm)
+    assert a["verdict"] == {"asked": 1, "answered": 0, "bare": 0} and a["read"]["answered"] == 0
+
+
+def test_later_gate_without_asked_drops_the_action():
+    rm = _with(ASKED, "- L4 [2026-09-05 Fri] a1 gate result: passed. In a chain. Against the prior: no rebase. Choices not asked for: none.\n")
+    assert asks(rm) == ZERO_ASKS and read_states(rm)["a1"] is None
+
+
+def test_asked_only_read_when_there_is_no_prior():
+    rm = _with("- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Asked: read. Choices not asked for: none.\n")
+    a = asks(rm)
+    assert a["verdict"]["asked"] == 0 and a["read"]["asked"] == 1
+
+
+def test_not_done_actions_are_not_counted():
+    rm = _with("- L3 [2026-09-04 Thu] a2 gate result: passed. Parser in. Against the prior: x. Asked: verdict; read. Choices not asked for: none.\n")
+    assert asks(rm) == ZERO_ASKS   # a2 is STRT
+
+
+def test_quoted_phrases_do_not_count():
+    rm = _with("- L3 [2026-09-04 Thu] The phrases `Decision prior:` and `Read: nothing` are new. Evidence: L1.\n",
+               "- L4 [2026-09-04 Thu] a1 gate result: passed. The line `Asked: verdict; read.` is new. Choices not asked for: none.\n")
+    assert asks(rm) == ZERO_ASKS and decision_priors(rm) == []
+
+
+def test_decision_prior_open_then_resolved():
+    rm = _with(DECISION)
+    assert decision_priors(rm) == [{"id": "L3", "date": "2026-09-04", "state": "open", "superseded_by": []}]
+    d = asks(rm)["decision_prior"]
+    assert d["asked"] == 1 and d["answered"] == 1 and d["open"] == 1
+    rm = _with(DECISION, "- L4 [2026-09-30 Wed] L3 prior resolved: refuted. It did not.\n")
+    assert decision_priors(rm)[0]["state"] == "refuted"
+    d = asks(rm)["decision_prior"]
+    assert d["open"] == 0 and d["refuted"] == 1 and d["bare"] == 0
+
+
+def test_decision_verdicts_last_one_wins_and_bare_is_counted():
+    rm = _with(DECISION, "- L4 [2026-09-30 Wed] L3 prior resolved: refuted. It did not.\n",
+               "- L5 [2026-10-02 Fri] L3 prior resolved: not readable.\n")
+    assert decision_priors(rm)[0]["state"] == "not_readable"
+    d = asks(rm)["decision_prior"]
+    assert d["not_readable"] == 1 and d["refuted"] == 0 and d["bare"] == 1
+
+
+def test_decision_prior_not_given():
+    rm = _with("- L3 [2026-09-04 Thu] A rule for commits. Decision prior: not given, asked once. Evidence: tacit.\n")
+    assert decision_priors(rm)[0]["state"] == "not_given"
+    d = asks(rm)["decision_prior"]
+    assert d["asked"] == 1 and d["answered"] == 0 and d["open"] == 0
+
+
+def test_decision_prior_superseded_is_a_fact_beside_the_state():
+    rm = _with(DECISION, "- L4 [2026-09-05 Fri] New rule; supersedes the entry of 2026-09-04 (L3), which stood 1 days. Evidence: L3.\n")
+    assert decision_priors(rm)[0] == {"id": "L3", "date": "2026-09-04", "state": "open", "superseded_by": ["L4"]}
+    d = asks(rm)["decision_prior"]
+    assert d["open"] == 1 and d["superseded"] == 1
+
+
+def test_verdict_on_an_entry_without_a_decision_prior_is_ignored():
+    rm = _with("- L3 [2026-09-04 Thu] L1 prior resolved: confirmed.\n")
+    assert decision_priors(rm) == [] and asks(rm) == ZERO_ASKS
+
+
+def test_an_entry_cannot_supersede_itself_or_a_later_one():
+    rm = _with("- L3 [2026-09-04 Thu] C1 now says x; supersedes the entry of today (L3); supersedes the entry of tomorrow (L9). Decision prior: fewer reverts. Evidence: L1.\n")
+    assert decision_priors(rm)[0]["superseded_by"] == []
+
+
+def test_summary_carries_asks_and_keeps_priors():
+    rm = _with(ASKED)
+    s = summary(rm, violations(rm, None))
+    assert s["asks"] == asks(rm)
+    assert s["priors"] == {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 1}
+
+
+def test_the_new_phrases_raise_no_flag():
+    rm = _with(ASKED, "- L4 [2026-09-04 Thu] A rule. Decision prior: not given, asked once. Evidence: tacit.\n")
+    assert not any("read" in f or "decision" in f or "ask" in f for f in flags(rm))
+
+
+def test_an_earlier_entry_cannot_supersede_a_later_decision():
+    rm = _with("- L3 [2026-09-04 Thu] A note; supersedes the entry of next week (L4). Evidence: L1.\n",
+               "- L4 [2026-09-05 Fri] C1 now says x. Decision prior: fewer reverts. Evidence: L1.\n")
+    assert decision_priors(rm) == [{"id": "L4", "date": "2026-09-05", "state": "open", "superseded_by": []}]
+
+
+def test_a_machine_entry_does_not_supersede_a_decision():
+    rm = _with(DECISION, "- L4 [2026-09-05 Fri] Recontact: the rule supersedes the entry of 2026-09-04 (L3) in practice.\n")
+    assert decision_priors(rm)[0]["superseded_by"] == []
+
+
+def test_a_decision_prior_not_given_stays_so_after_a_verdict():
+    rm = _with("- L3 [2026-09-04 Thu] A rule. Decision prior: not given, asked once. Evidence: tacit.\n",
+               "- L4 [2026-09-30 Wed] L3 prior resolved: confirmed. It held.\n")
+    assert decision_priors(rm)[0]["state"] == "not_given"
+    assert asks(rm)["decision_prior"]["answered"] == 0 and asks(rm)["decision_prior"]["confirmed"] == 0

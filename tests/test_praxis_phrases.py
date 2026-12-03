@@ -125,3 +125,77 @@ def test_gate_result_carries_against_the_prior():
 def test_against_the_prior_outside_a_gate_entry_is_not_read():
     assert parse_phrase("Against the prior: nothing.").against_prior is False
     assert parse_phrase("a3 started: x. Prior: y. Regulates against: z. Tacit: none.").against_prior is False
+
+
+# --- what was asked, what was read, the prior of a decision (docs/praxis-spec.md, section 2) ---
+
+from praxis.phrases import decision_prior, superseded_ids
+
+
+def test_gate_result_carries_the_questions_asked():
+    p = parse_phrase("a8 gate result: passed. Done. Against the prior: x. Asked: verdict; read. Choices not asked for: none.")
+    assert p.asked == ("verdict", "read")
+    assert parse_phrase("a8 gate result: passed. Done. Asked: read. Choices not asked for: none.").asked == ("read",)
+    assert parse_phrase("a8 gate result: passed. Done. Choices not asked for: none.").asked == ()
+
+
+def test_asked_in_backticks_or_outside_a_gate_is_not_read():
+    assert parse_phrase("a8 gate result: passed. The line `Asked: read.` is new. Choices not asked for: none.").asked == ()
+    assert parse_phrase("Asked: read.").asked == ()
+    assert parse_phrase("a8 gate result: passed. Asked: nothing of the kind. Choices not asked for: none.").asked == ()
+
+
+def test_read_entry_and_its_three_values():
+    p = parse_phrase("a3 read: the summary. I trusted the tests.")
+    assert p.kind == "read" and p.ids == ("a3",) and p.read == "the summary" and p.bare is False
+    q = parse_phrase("a3 a4 read: the work.")
+    assert q.ids == ("a3", "a4") and q.read == "the work" and q.bare is True
+    assert parse_phrase("a3 read: nothing.").read == "nothing"
+    assert entry_kind("a3 read: nothing.") == "signer"
+
+
+def test_read_with_another_value_is_not_a_read_entry():
+    for t in ("a3 read: The work.", "a3 read: half of it.", "a3 read"):
+        assert parse_phrase(t).kind == "other" and parse_phrase(t).read is None
+
+
+def test_verdict_and_read_in_one_entry():
+    p = parse_phrase("a3 prior resolved: confirmed. Read: the summary. It went as I said.")
+    assert p.kind == "prior_resolved" and p.verdict == "confirmed" and p.read == "the summary" and p.bare is False
+    q = parse_phrase("a3 prior resolved: refuted. Read: nothing.")
+    assert q.read == "nothing" and q.bare is True
+    assert parse_phrase("a3 prior resolved: confirmed.").bare is True
+    assert parse_phrase("a3 prior resolved: confirmed. As expected.").bare is False
+    assert parse_phrase("a3 prior resolved: confirmed. The field `Read: nothing` is new.").read is None
+
+
+def test_decision_verdict_names_a_ledger_entry():
+    p = parse_phrase("L200 prior resolved: not readable. Too early.")
+    assert p.kind == "decision_resolved" and p.entry == "L200" and p.verdict == "not readable" and p.bare is False
+    assert parse_phrase("L200 prior resolved: confirmed.").bare is True
+    assert entry_kind("L200 prior resolved: confirmed.") == "signer"
+    assert parse_phrase("L200 prior resolved: maybe.").kind == "other"
+    assert parse_phrase("a3 prior resolved: confirmed.").entry is None
+
+
+def test_decision_prior_given_not_given_and_quoted():
+    assert decision_prior("C1 now says x. Decision prior: fewer reverts by the end of the month. Evidence: L3.") == "given"
+    assert decision_prior("A rule. Decision prior: not given, asked once. Evidence: tacit.") == "not_given"
+    assert decision_prior("The phrase `Decision prior:` is new. Evidence: L3.") is None
+    assert decision_prior("The form `Decision prior: not given, asked once.` is new. Evidence: L3.") is None
+    assert decision_prior("Nothing here. Evidence: L3.") is None
+    assert decision_prior("a3 started: x. Prior: y. Decision prior: z. Regulates against: w. Tacit: none.") is None
+    assert decision_prior("a3 gate result: passed. Decision prior: z. Choices not asked for: none.") is None
+
+
+def test_superseded_ids():
+    assert superseded_ids("New rule; supersedes the entry of 2026-11-04 (L4), which stood 23 days.") == ("L4",)
+    assert superseded_ids("Supersedes la voce del 2026-11-04 (L4) per il solo commit, e la voce del 2026-11-12 (L22) al punto undici.") == ("L4",)
+    assert superseded_ids("supersedes the entry of 2026-11-04 (L4); supersedes the entry of 2026-11-12 (L22).") == ("L4", "L22")
+    assert superseded_ids("It supersedes nothing. See the trace (L9).") == ()
+    assert superseded_ids("No such word (L4).") == ()
+
+
+def test_decision_prior_words_that_begin_with_not_given_are_an_answer():
+    assert decision_prior("A rule. Decision prior: not given the season, I expect fewer reverts. Evidence: L3.") == "given"
+    assert decision_prior("A rule. Decision prior: not given, asked once. Evidence: L3.") == "not_given"

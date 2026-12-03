@@ -1,10 +1,13 @@
 """The mechanical half of the manifest's checkpoint document (docs/praxis-spec.md, section 3):
 ledger entries grouped under the clause or action they mention, latest first, signer entries
-before machine entries, with markers where the text claims a supersession or a stepwise act.
-The supersession relation itself is prose and is left to the chronicler. Printed, never written."""
+before machine entries, with markers where the text claims a supersession or a stepwise act,
+and a last block that counts the questions posed to the signer and how they were answered.
+The supersession relation is read only for the priors of decisions (`supersedes … (L<n>)`);
+everywhere else it is prose and is left to the chronicler. Printed, never written."""
 from __future__ import annotations
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from .links import mentions
 from .model import Stamp
 from .phrases import entry_kind, parse_phrase
@@ -19,6 +22,7 @@ class Block:
     id: str
     head: str
     entries: list[dict] = field(default_factory=list)
+    lines: list[str] = field(default_factory=list)   # the `asks` block: counts, printed as they are
 
 
 def _markers(e: dict) -> list[str]:
@@ -36,7 +40,29 @@ def _order(entries: list[dict]) -> list[dict]:
     return [e for e in latest if e["kind"] == "signer"] + [e for e in latest if e["kind"] == "machine"]
 
 
-def build_checkpoint(doc: dict) -> list[Block]:
+def _asks_lines(doc: dict, today: date) -> list[str]:
+    """One line per question with how often it was posed and how it was answered, then the priors
+    of decisions still open, oldest first, each with its age. Empty when no question was posed."""
+    a = doc["summary"]["asks"]
+    if not any(q["asked"] for q in a.values()):
+        return []
+    v, r, d = a["verdict"], a["read"], a["decision_prior"]
+    lines = [
+        f"verdict         asked {v['asked']}  answered {v['answered']}  bare {v['bare']}",
+        f"read            asked {r['asked']}  answered {r['answered']}  bare {r['bare']}"
+        f"  the work {r['the_work']}  the summary {r['the_summary']}  nothing {r['nothing']}",
+        f"decision prior  asked {d['asked']}  answered {d['answered']}  bare {d['bare']}  open {d['open']}"
+        f"  confirmed {d['confirmed']}  refuted {d['refuted']}  not readable {d['not_readable']}  superseded {d['superseded']}",
+    ]
+    for p in doc["decision_priors"]:
+        if p["state"] == "open":
+            age = (today - date.fromisoformat(p["date"])).days
+            by = f"  superseded by {' '.join(p['superseded_by'])}" if p["superseded_by"] else ""
+            lines.append(f"  {p['id']}  open  {age} days{by}")
+    return lines
+
+
+def build_checkpoint(doc: dict, today: date | None = None) -> list[Block]:
     ledger = [{**e, "kind": e.get("kind") or entry_kind(e["text"]), "markers": _markers(e)} for e in doc["ledger"]]
     by_id: dict[str, list[dict]] = {}
     unmentioned: list[dict] = []
@@ -55,6 +81,9 @@ def build_checkpoint(doc: dict) -> list[Block]:
         glyph = GLYPHS[a["result"]]
         blocks.append(Block(a["id"], f"{a['id']} {a['state']} {glyph} {a['title']}", _order(by_id.get(a["id"], []))))
     blocks.append(Block("unmentioned", "entries naming no clause or action", _order(unmentioned)))
+    asks = _asks_lines(doc, today or date.today())
+    if asks:
+        blocks.append(Block("asks", "asks", lines=asks))
     return blocks
 
 
@@ -67,6 +96,9 @@ def checkpoint_view(blocks: list[Block], color: bool = False) -> str:
         if lines:
             lines.append("")
         lines.append(paint(b.head, BOLD))
+        if b.lines:
+            lines.extend(b.lines)
+            continue
         if not b.entries:
             lines.append(paint("  (no entry)", DIM))
         for e in b.entries:

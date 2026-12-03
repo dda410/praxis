@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections import deque
 from .links import Link, mentions
-from .phrases import parse_phrase
+from .phrases import Phrase, decision_prior, entry_kind, parse_phrase, superseded_ids
 from .model import CheckResult, Clause, Roadmap
 
 DONE_WITHOUT_PASSING_CHECK = "done_without_passing_check"
@@ -118,6 +118,97 @@ def prior_states(roadmap: Roadmap) -> dict[str, str | None]:
     return out
 
 
+def _gate_answers(roadmap: Roadmap) -> dict[str, tuple[Phrase, Phrase | None, Phrase | None]]:
+    """Per action a gate entry names: its last gate entry, and the signer's last verdict and last
+    word on what was read written after it. A new gate reopens both questions."""
+    out: dict[str, tuple[Phrase, Phrase | None, Phrase | None]] = {}
+    for e in roadmap.ledger:
+        p = parse_phrase(e.text)
+        for aid in p.ids:
+            if p.kind == "gate":
+                out[aid] = (p, None, None)
+            elif aid in out and p.kind == "prior_resolved":
+                out[aid] = (out[aid][0], p, p if p.read else out[aid][2])
+            elif aid in out and p.kind == "read":
+                out[aid] = (out[aid][0], out[aid][1], p)
+    return out
+
+
+def _read_word(p: Phrase) -> str:
+    return p.read.replace(" ", "_")
+
+
+def read_states(roadmap: Roadmap) -> dict[str, str | None]:
+    """Per action, what the signer said they read (docs/praxis-spec.md, section 3, JSON): None when
+    its last gate entry does not carry `Asked:` with `read`; `unanswered` when it does and no answer
+    follows; otherwise the last answer, `the_work`, `the_summary` or `nothing`."""
+    answers = _gate_answers(roadmap)
+    out: dict[str, str | None] = {}
+    for a in roadmap.actions:
+        gate, _, read = answers.get(a.id, (None, None, None))
+        out[a.id] = None if gate is None or "read" not in gate.asked else (_read_word(read) if read else "unanswered")
+    return out
+
+
+def decision_priors(roadmap: Roadmap) -> list[dict]:
+    """The rows of `_decision_rows`, as the JSON document carries them."""
+    return [{k: v for k, v in r.items() if not k.startswith("_")} for r in _decision_rows(roadmap)]
+
+
+def _decision_rows(roadmap: Roadmap) -> list[dict]:
+    """The signer entries that carry `Decision prior:`, in file order: `not_given` when it was asked
+    and left unanswered, otherwise `open` or the verdict of the last `L<n> prior resolved:` entry
+    after it. `superseded_by` lists the later signer entries that say they supersede it: a fact
+    beside the state, not a state."""
+    out, bare = [], set()
+    for i, e in enumerate(roadmap.ledger):
+        given = decision_prior(e.text)
+        if given is None:
+            continue
+        state, later = ("open" if given == "given" else "not_given"), roadmap.ledger[i + 1:]
+        by = [l.id for l in later if entry_kind(l.text) == "signer" and e.id in superseded_ids(l.text)]
+        if state == "open":
+            for l in later:
+                p = parse_phrase(l.text)
+                if p.kind == "decision_resolved" and p.entry == e.id:
+                    state = p.verdict.replace(" ", "_")
+                    bare.discard(e.id)
+                    if p.bare:
+                        bare.add(e.id)
+        out.append({"id": e.id, "date": e.stamp.date, "state": state, "superseded_by": by, "_bare": e.id in bare})
+    return out
+
+
+def asks(roadmap: Roadmap) -> dict:
+    """How often each question was posed and how it was answered (docs/praxis-spec.md, section 3,
+    JSON). `verdict` and `read` count the DONE actions whose last gate entry carries `Asked:` with
+    that token; `decision_prior` counts the entries carrying `Decision prior:`. Derived, never written."""
+    answers = _gate_answers(roadmap)
+    verdict = {"asked": 0, "answered": 0, "bare": 0}
+    read = {"asked": 0, "answered": 0, "bare": 0, "the_work": 0, "the_summary": 0, "nothing": 0}
+    for a in roadmap.actions:
+        if a.state != "DONE" or a.id not in answers:
+            continue
+        gate, said, seen = answers[a.id]
+        if "verdict" in gate.asked:
+            verdict["asked"] += 1
+            verdict["answered"] += said is not None
+            verdict["bare"] += bool(said and said.bare)
+        if "read" in gate.asked:
+            read["asked"] += 1
+            read["answered"] += seen is not None
+            read["bare"] += bool(seen and seen.bare)
+            if seen:
+                read[_read_word(seen)] += 1
+    rows = _decision_rows(roadmap)
+    given = [r for r in rows if r["state"] != "not_given"]
+    decision = {"asked": len(rows), "answered": len(given)}
+    decision.update({k: sum(r["state"] == k for r in given) for k in ("open", "confirmed", "refuted", "not_readable")})
+    decision["bare"] = sum(r["_bare"] for r in given)
+    decision["superseded"] = sum(bool(r["superseded_by"]) for r in given)
+    return {"verdict": verdict, "read": read, "decision_prior": decision}
+
+
 def flags(roadmap: Roadmap, results: dict[str, CheckResult] | None = None,
           recontact: dict | None = None, links: dict[str, list[Link]] | None = None,
           ledger_links: dict[str, list[Link]] | None = None, work: list[str] | None = None) -> list[str]:
@@ -178,4 +269,5 @@ def summary(roadmap: Roadmap, viol: dict[str, list[str]]) -> dict:
         "violations": sum(len(c) for c in viol.values()),
         "phantoms": sum(1 for c in viol.values() if PHANTOM in c),
         "priors": {k: said.count(k) for k in ("confirmed", "refuted", "not_readable", "unresolved")},
+        "asks": asks(roadmap),
     }

@@ -676,3 +676,37 @@ def test_status_table_prints_the_priors_line_and_append_resolves_it(tmp_path: Pa
     out = capsys.readouterr().out
     assert out.rstrip().endswith("priors  confirmed 0  refuted 1  not readable 0  not resolved 0")
     assert "prior not resolved" not in out
+
+
+ASKS_LEDGER = ("- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: a rebase was needed. Asked: verdict; read. Choices not asked for: none.\n"
+               "- L4 [2026-09-05 Fri] C1 now says x. Decision prior: fewer reverts by the end of the month. Evidence: L1.\n")
+
+
+def test_status_json_carries_asks(tmp_path: Path, capsys, monkeypatch):
+    make_repo(tmp_path, ROADMAP + ASKS_LEDGER)
+    monkeypatch.chdir(tmp_path)
+    assert cli.main(["status", "--json", "--no-checks", "--no-ledger"]) == 0
+    d = json.loads(capsys.readouterr().out)
+    assert d["summary"]["asks"]["read"]["asked"] == 1 and d["summary"]["asks"]["decision_prior"]["open"] == 1
+    assert next(a for a in d["actions"] if a["id"] == "a1")["read"] == "unanswered"
+    assert d["decision_priors"][0]["id"] == "L4"
+    assert not any("read" in f or "decision" in f for f in d["flags"])
+
+
+def test_checkpoint_prints_the_asks_block_and_append_answers_it(tmp_path: Path, capsys, monkeypatch):
+    make_repo(tmp_path, ROADMAP + ASKS_LEDGER)
+    monkeypatch.chdir(tmp_path)
+    cli.main(["checkpoint", "--no-checks"])
+    out = capsys.readouterr().out
+    assert "\nasks\n" in out and "read            asked 1  answered 0  bare 0  the work 0  the summary 0  nothing 0" in out
+    cli.main(["append", "a1 read: the work. I read the whole diff."])
+    capsys.readouterr()
+    cli.main(["checkpoint", "--no-checks"])
+    assert "read            asked 1  answered 1  bare 0  the work 1  the summary 0  nothing 0" in capsys.readouterr().out
+
+
+def test_checkpoint_has_no_asks_block_on_a_roadmap_without_the_phrases(tmp_path: Path, capsys, monkeypatch):
+    make_repo(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    cli.main(["checkpoint", "--no-checks"])
+    assert "\nasks" not in capsys.readouterr().out

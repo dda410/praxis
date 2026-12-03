@@ -29,7 +29,7 @@ Neither principle works alone. A map answerable to traces with nobody judging it
 In use, praxis stands on two pillars:
 
 - **A wide context tied to what can be checked.** The setpoint says what will be true. A `source` says where each action comes from. A `check` and its `evidence` say whether it happened. `praxis status` reads them all, so the picture you and the machine work from is anchored to causes and effects you can verify.
-- **Your judgment, written down and sharpened.** Before an action you write a prior: what you expect to find when it is done and are not sure of today, and why. After the gate the machine writes what it saw, and you say whether the prior held; `praxis status` counts how often it did. The prior, the case against it and the ledger turn a way of deciding that usually stays in your head into a trace you can read. Over time it shows where you were right and where the traces proved you wrong.
+- **Your judgment, written down and sharpened.** Before an action you write a prior: what you expect to find when it is done and are not sure of today, and why. After the gate the machine writes what it saw, and you say whether the prior held; `praxis status` counts how often it did. The skill also asks what you read before the action was marked done, and a decision that rewrites a clause or sets a rule carries what you expect to follow from it; `praxis checkpoint` counts how often each of these questions was asked and answered. The prior, the case against it and the ledger turn a way of deciding that usually stays in your head into a trace you can read. Over time it shows where you were right and where the traces proved you wrong.
 
 ## How the loop runs
 

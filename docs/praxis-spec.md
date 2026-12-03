@@ -95,8 +95,10 @@ carrying `#+RECONTACT:` is a parse error naming the line.
   time; ids strictly increase down the file and the parser refuses a
   repeated or lower id. That is the append-only rule made checkable.
 - No tags. `OPEN:` and `SUPERSEDES` have no meaning to the parser. A
-  supersession is written in the text ("supersedes the entry of <date>
-  on …"); an open question is a `SIGNAL` action.
+  supersession is written in the text as "supersedes the entry of <date>
+  (L<n>)": the word `supersedes` and the id in parentheses are fixed,
+  the words between them are in the project's language, and a partial
+  supersession is said in prose. An open question is a `SIGNAL` action.
 - Entries are never edited and never reordered.
 
 ### States
@@ -244,8 +246,11 @@ has. The content after a phrase is prose in the project's language.
 
 a<n> started: <intent>. [Stepwise: <step>; <step>; …. ]Prior: <…>. Regulates against: <…>. Tacit: <…>.
 a<n> started under L<n>: <intent>. Prior: <…>. Regulates against: <…>. Tacit: <…>.
-<ids> gate result: <result>. <what was seen>[ Check seen failing on: <known-bad state>.][ Against the prior: <what was seen that bears on it>.][ Choices not asked for: <choice, where it shows>; … | none.]
-<ids> prior resolved: confirmed | refuted | not readable. <the signer's words>
+<ids> gate result: <result>. <what was seen>[ Check seen failing on: <known-bad state>.][ Against the prior: <what was seen that bears on it>.][ Asked: verdict; read. | Asked: read.][ Choices not asked for: <choice, where it shows>; … | none.]
+<ids> prior resolved: confirmed | refuted | not readable.[ Read: the work | the summary | nothing.] <the signer's words>
+<ids> read: the work | the summary | nothing. <the signer's words>
+L<n> prior resolved: confirmed | refuted | not readable. <the signer's words>
+<a decision>.[ supersedes the entry of <date> (L<n>), which stood <N> days.][ Decision prior: <the signer's words> | not given, asked once.] Evidence: <…>
 <ids> reverted to STRT: check <result>. <reason>
 Recontact: <…>                 or   Recontact for <ids>: <…>
 Correction to L<n>: <…>
@@ -309,7 +314,10 @@ Roadmap prior resolved: <the signer's words>
   asks for it once, when a gate brings the action to `DONE`, and writes
   the entry only on the signer's word; the gate never waits for it. It
   may come later through `decide`. A later verdict on the same action
-  says "supersedes the entry of <date>" and is the one that counts. For
+  is the one that counts. A verdict entry, on an action or on a
+  decision, and a `read:` entry carry the fixed phrase and the signer's
+  words and nothing of the machine's: no `Evidence:` and no
+  `supersedes`, which would hide a bare answer. For
   a prior of `routine`, `confirmed` means nothing surprised. `Tacit:`
   has no verdict of its own.
 - `Registered prior at init:` holds the signer's prior on the whole
@@ -323,6 +331,50 @@ Roadmap prior resolved: <the signer's words>
 - `Roadmap prior resolved:` is the signer's reading of that prior
   against what happened, written after `Closed:` on their word. The CLI
   does not read it.
+- `Asked:` is the machine's line in a gate result of `act` that brings
+  the action to `DONE`: the questions it is about to put to the signer.
+  `Asked: verdict; read.` when the entry carries `Against the prior:`,
+  `Asked: read.` when it does not. It comes after `Against the prior:`
+  and before `Choices not asked for:`. A gate that is not `passed`, and
+  a gate inside a chain, carry no such line: nothing is asked there.
+- `read:` is the signer's word on what they read before the action was
+  marked done: `the work` (what the action produced: the diff, the text,
+  the capture), `the summary` (what the machine said of it) or
+  `nothing`. The skill asks once, with the verdict, and writes the entry
+  only on the signer's word. One reply of the signer is one entry: a
+  reply that gives the verdict and what was read is a `prior resolved:`
+  entry carrying `Read:` after the verdict, then the signer's words
+  whole, never divided by the machine between two entries. When a reply
+  gives different answers for different actions of one gate, there is
+  one entry per answer, each naming the actions it holds for and each
+  carrying the whole reply. With no answer nothing is written, and no
+  flag is raised.
+- `Decision prior:` is what the signer expects to change because of a
+  decision, and when it should be read again. `decide` asks for it once,
+  and only when the decision changes the text of a clause, adds or
+  removes a clause, or sets a rule: it says how the work of this
+  delivery is done from here on (who commits, what a check may read,
+  where files live) and is not about one action. A change of `Met by:`
+  alone does not call for it, and when in doubt the machine does not
+  ask. Unanswered, the entry reads `Decision prior: not given, asked
+  once.`
+- `L<n> prior resolved:` is the signer's verdict on the prior of the
+  decision `L<n>`, given when they choose, through `decide`. The machine
+  never asks for it and never writes it without the signer's word. A
+  later verdict on the same entry is the one that counts. A verdict on
+  an entry that carries no `Decision prior:` is read as an ordinary
+  entry.
+- `supersedes the entry of <date> (L<n>)`: one such phrase per entry
+  superseded. Before writing it, `decide` shows the superseded entry,
+  its `Decision prior:` when it has one, and the days between the two
+  stamps, which the new entry reports as "which stood <N> days". It is
+  a fact put before the signer, not a question.
+- `Asked:`, `Read:` and `Decision prior:` are read wherever they stand
+  in an entry of the right kind, unless a backtick comes right before
+  them. The prose of an entry writes the backtick right before the
+  phrase and never quotes a whole line that contains one.
+- An answer of the signer is *bare* when nothing is left of it once the
+  fixed phrases and the periods are taken away.
 - The entry that carries a check, when the check is written or rewritten,
   says which unwritten assumption must hold for the check passing to
   show its clause is met.
@@ -334,7 +386,9 @@ Roadmap prior resolved: <the signer's words>
   and gives none of its own; where none exists it reports what followed
   and says the prior is not resolved. It also reports the counts of
   action priors confirmed, refuted, not readable and not resolved, and
-  the priors of `routine` that were refuted.
+  the priors of `routine` that were refuted, and in one line the counts
+  of `summary.asks`: how often each question was posed, answered, and
+  answered bare.
 - Before the distillate, `close` prints what the traces say against the
   prior of `init`, voice by voice and without a verdict: the dates of
   `#+OPENED` and `#+CLOSED` and the days with a ledger entry; the
@@ -349,11 +403,12 @@ Roadmap prior resolved: <the signer's words>
   has no voices is read for what it says.
 - The questions are friction, not a gate: the intent, the prior and what
   is taken for granted in `act`; the unwritten assumption behind a
-  check; the verdict on a prior after the gate; the prior of the roadmap
-  in `init` and its reading in `close`. The skill asks each once. An
-  unanswered question of `act` or `init` is recorded as unanswered in
-  the entry; an unanswered verdict writes no entry. The loop goes on
-  either way.
+  check; the verdict on a prior and what was read, after the gate; the
+  prior of a decision in `decide`; the prior of the roadmap in `init`
+  and its reading in `close`. The skill asks each once. An unanswered
+  question of `act`, `init` or `decide` is recorded as unanswered in
+  the entry; an unanswered verdict, or an unanswered question on what
+  was read, writes no entry. The loop goes on either way.
 
 ### Where the questions come from
 
@@ -379,7 +434,7 @@ its opening phrase and nothing else:
 | kind | entries whose text starts with |
 |---|---|
 | `machine` | `Recontact:`, `Recontact for`, `<ids> reverted to STRT:`, `<ids> gate result:`, `a<n> started under`, `Chain stopped under`, `Correction to L`, `Orient inside act` |
-| `signer` | everything else, including `started:` (it records the signer's intent and prior), `<ids> prior resolved:`, `Roadmap prior resolved:`, `Chained act authorized:`, `Closed:`, and every `decide` entry. `started under` is a machine entry: inside a chain it copies the authorization's intent and prior, and the authorization stays the signer's |
+| `signer` | everything else, including `started:` (it records the signer's intent and prior), `<ids> prior resolved:`, `<ids> read:`, `L<n> prior resolved:`, `Roadmap prior resolved:`, `Chained act authorized:`, `Closed:`, and every `decide` entry. `started under` is a machine entry: inside a chain it copies the authorization's intent and prior, and the authorization stays the signer's |
 
 A phrase misspelled is an entry misclassified.
 
@@ -567,8 +622,25 @@ that mention the id, latest first, folded to one line each, signer
 entries before machine entries, with `⟂ supersedes` on entries whose
 text contains "supersedes the entry" or "overtakes" and `⟂ stepwise` on
 entries carrying `is stepwise:`. Each block opens with the id's current
-state and check result. The supersession relation itself is free text
-and is not resolved by the CLI.
+state and check result. The supersession relation is resolved by the
+CLI only for the priors of decisions (`supersedes … (L<n>)`, below);
+the marker reads the words and nothing more.
+
+When at least one question was posed, a last block `asks` follows, its
+lines printed as they are:
+
+```
+asks
+verdict         asked 1  answered 1  bare 0
+read            asked 1  answered 1  bare 0  the work 0  the summary 1  nothing 0
+decision prior  asked 2  answered 1  bare 0  open 1  confirmed 0  refuted 0  not readable 0  superseded 1
+  L5  open  12 days  superseded by L7
+```
+
+The counts are those of `summary.asks`. The last form repeats for every
+prior of a decision still `open`, oldest first, with the days since its
+stamp and, when a later entry supersedes it, which. No flag is raised
+for an unanswered question and the table of `status` does not change.
 
 ### JSON document
 
@@ -590,17 +662,27 @@ and is not resolved by the CLI.
        {"kind": "trace", "ref": "traces/a5-….log", "field": "evidence", "resolved": true},
        {"kind": "ledger", "ref": "L3", "field": "source", "resolved": true}
      ],
-     "prior": "unresolved"}
+     "prior": "unresolved", "read": "unanswered"}
   ],
   "ledger": [
     {"id": "L2", "date": "YYYY-MM-DD", "time": "HH:MM", "session": "0123abcd",
      "kind": "signer", "text": "…"}
   ],
+  "decision_priors": [
+    {"id": "L9", "date": "YYYY-MM-DD", "state": "open", "superseded_by": ["L12"]}
+  ],
   "recontact": null,
   "flags": ["C3: no Met by", "a2: no up-link", "a5: prior not resolved"],
   "summary": {"done": 1, "open": 2, "signal": 3, "clauses": 3, "clauses_met": 1,
               "violations": 0, "phantoms": 0,
-              "priors": {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 1}}
+              "priors": {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 1},
+              "asks": {
+                "verdict": {"asked": 1, "answered": 0, "bare": 0},
+                "read": {"asked": 1, "answered": 0, "bare": 0,
+                         "the_work": 0, "the_summary": 0, "nothing": 0},
+                "decision_prior": {"asked": 1, "answered": 1,
+                                   "open": 1, "confirmed": 0, "refuted": 0, "not_readable": 0,
+                                   "bare": 0, "superseded": 1}}}
 }
 ```
 
@@ -619,6 +701,30 @@ and is not resolved by the CLI.
   `null` when no entry of either kind names it. A verdict given for an
   action with no such gate entry counts too. `summary.priors` counts the
   four values over the `DONE` actions.
+- `read` is what the signer said they read: `null` when the action's
+  last `gate result:` entry does not carry `Asked:` with `read`;
+  `unanswered` when it does and no answer follows it; otherwise the last
+  answer after that gate entry, `the_work`, `the_summary` or `nothing`,
+  from a `read:` entry or from `Read:` in a `prior resolved:` entry.
+- `decision_priors` lists, in file order, the signer entries that carry
+  `Decision prior:`. `state` is `not_given` when the question was left
+  unanswered; otherwise `open`, or `confirmed`, `refuted` or
+  `not_readable` by the last `L<n> prior resolved:` entry after it.
+  `superseded_by` names the later signer entries that say `supersedes …
+  (L<n>)` of it, where nothing but plain words (no period, semicolon or
+  parenthesis) stands between the word and the parenthesis. It is a fact
+  beside the state: an entry can be `open` and superseded.
+- `summary.asks` counts the questions actually posed and how they were
+  answered. `verdict` and `read` count the `DONE` actions whose last
+  `gate result:` entry carries `Asked:` with that token: `asked`, then
+  `answered` (a `prior resolved:` entry, or a value of what was read,
+  after that gate entry), then `bare` among the answers; `read` adds the
+  three values. A gate of a chain, and a gate written before `Asked:`
+  existed, are not counted here: `summary.priors` and the flag `prior
+  not resolved` still read them. `decision_prior` counts the entries of
+  `decision_priors`: `asked` all of them, `answered` those not
+  `not_given`, and among those the four states, the verdicts that are
+  `bare`, and how many are `superseded`.
 - `ledger` is `null` with `--no-ledger`.
 - `recontact` is `null` when the header has no hook, otherwise
   `{"command": "…", "exit": 0, "lines": []}`.
@@ -671,7 +777,8 @@ agent working further inside the action and running the gate again,
 counted once per gate run. Each turn's gate result carries its `Choices
 not asked for:` list as in a single turn: with no signer present, the
 ledger is where they find it. It carries `Against the prior:` as in a
-single turn too, and the verdict is not asked for: at the stop the
+single turn too, but not `Asked:`: neither the verdict nor what was
+read is asked for inside a chain. At the stop the
 skill lists once the priors left to resolve, which the flag `prior not
 resolved` also shows.
 
