@@ -94,14 +94,40 @@ def seen_failing(roadmap: Roadmap) -> set[str]:
     return out
 
 
+def prior_states(roadmap: Roadmap) -> dict[str, str | None]:
+    """Per action, where its prior stands (docs/praxis-spec.md, section 1, Flags): `unresolved` when
+    the last `gate result:` entry carrying `Against the prior:` is followed by no `prior resolved:`
+    entry naming the action; the verdict of the last such entry otherwise (`not readable` reads
+    `not_readable`); None when no entry of either kind names it. A verdict written before that gate
+    entry does not count: a new gate reopens the question. Derived on every call, never written."""
+    gate_at: dict[str, int] = {}
+    verdict: dict[str, tuple[int, str]] = {}
+    for i, e in enumerate(roadmap.ledger):
+        p = parse_phrase(e.text)
+        if p.kind == "gate" and p.against_prior:
+            gate_at.update((aid, i) for aid in p.ids)
+        elif p.kind == "prior_resolved":
+            verdict.update((aid, (i, p.verdict.replace(" ", "_"))) for aid in p.ids)
+    out: dict[str, str | None] = {}
+    for a in roadmap.actions:
+        at, said = gate_at.get(a.id), verdict.get(a.id)
+        if said is not None and (at is None or said[0] > at):
+            out[a.id] = said[1]
+        else:
+            out[a.id] = "unresolved" if at is not None else None
+    return out
+
+
 def flags(roadmap: Roadmap, results: dict[str, CheckResult] | None = None,
           recontact: dict | None = None, links: dict[str, list[Link]] | None = None,
           ledger_links: dict[str, list[Link]] | None = None, work: list[str] | None = None) -> list[str]:
     """Reported, not violations. Clauses first, then actions in file order: no up-link (TODO, STRT,
     DONE only; a SIGNAL has formed no intent yet, a SKIP is retired), a DONE action resting on an
-    action that is not DONE, an unclosable check (when results are given), a stamp with no session."""
+    action that is not DONE, a DONE action whose prior the signer has not resolved, an unclosable
+    check (when results are given), a stamp with no session."""
     out = [f"{c.id}: no Met by" for c in roadmap.clauses if not c.met_by]
     up, rests_on, seen = uplinks(roadmap), fed_by(roadmap), seen_failing(roadmap)
+    priors = prior_states(roadmap)
     for a in roadmap.actions:
         if a.state in ("TODO", "STRT", "DONE") and not up[a.id]:
             out.append(f"{a.id}: no up-link")
@@ -110,6 +136,8 @@ def flags(roadmap: Roadmap, results: dict[str, CheckResult] | None = None,
                     for d in rests_on[a.id] if roadmap.action(d).state != "DONE"]
         if a.state == "DONE" and a.id not in seen:
             out.append(f"{a.id}: check never seen failing")
+        if a.state == "DONE" and priors[a.id] == "unresolved":
+            out.append(f"{a.id}: prior not resolved")
         if results is not None and a.id in results and results[a.id].result == "unclosable":
             out.append(f"{a.id}: unclosable check ({a.check})")
         if a.done is not None and a.done.session is None:
@@ -139,6 +167,8 @@ def flags(roadmap: Roadmap, results: dict[str, CheckResult] | None = None,
 
 def summary(roadmap: Roadmap, viol: dict[str, list[str]]) -> dict:
     states = [a.state for a in roadmap.actions]
+    priors = prior_states(roadmap)
+    said = [priors[a.id] for a in roadmap.actions if a.state == "DONE"]
     return {
         "done": states.count("DONE"),
         "open": states.count("TODO") + states.count("STRT"),
@@ -147,4 +177,5 @@ def summary(roadmap: Roadmap, viol: dict[str, list[str]]) -> dict:
         "clauses_met": sum(1 for c in roadmap.clauses if clause_met(roadmap, c)),
         "violations": sum(len(c) for c in viol.values()),
         "phantoms": sum(1 for c in viol.values() if PHANTOM in c),
+        "priors": {k: said.count(k) for k in ("confirmed", "refuted", "not_readable", "unresolved")},
     }

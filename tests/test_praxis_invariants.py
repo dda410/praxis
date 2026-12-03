@@ -1,5 +1,5 @@
 from __future__ import annotations
-from praxis.invariants import clause_met, flags, summary, uplinks, violations
+from praxis.invariants import clause_met, flags, prior_states, summary, uplinks, violations
 from praxis.model import CheckResult
 from praxis.parse import parse_roadmap
 from tests.praxis_helpers import ROADMAP
@@ -81,7 +81,8 @@ def test_clause_met_requires_all_named_actions_done():
 def test_summary_counts():
     rm = parse_roadmap(ROADMAP)
     s = summary(rm, violations(rm, _results(a1="failed")))
-    assert s == {"done": 1, "open": 5, "signal": 1, "clauses": 3, "clauses_met": 0, "violations": 1, "phantoms": 0}
+    assert s == {"done": 1, "open": 5, "signal": 1, "clauses": 3, "clauses_met": 0, "violations": 1, "phantoms": 0,
+                 "priors": {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 0}}
 
 
 def test_dangling_link_only_from_ledger_and_trace_links():
@@ -251,3 +252,119 @@ def test_no_false_done_rests_on_from_trace_name():
                            "- source :: README release procedure; traces/a2-run.log\n- evidence :: branch x.y.z")
     out = flags(parse_roadmap(text), None)
     assert not any(f.startswith("a1: done rests on") for f in out)
+
+
+# --- the prior of an action: state, flag and count (docs/praxis-spec.md, section 1, Flags) ---
+
+GATE = "- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: the tag needed a rebase. Choices not asked for: none.\n"
+REFUTED = "- L4 [2026-09-04 Thu] a1 prior resolved: refuted. I expected no rebase.\n"
+
+
+def _with(*entries: str):
+    return parse_roadmap(ROADMAP + "".join(entries))
+
+
+def _prior_flags(rm) -> list[str]:
+    return [f for f in flags(rm) if f.endswith("prior not resolved")]
+
+
+def test_prior_state_is_none_without_the_new_gate_line():
+    rm = parse_roadmap(ROADMAP)
+    assert prior_states(rm) == {f"a{i}": None for i in range(1, 8)}
+    assert _prior_flags(rm) == []
+
+
+def test_gate_with_against_the_prior_and_no_verdict_is_unresolved():
+    rm = _with(GATE)
+    assert prior_states(rm)["a1"] == "unresolved"
+    assert _prior_flags(rm) == ["a1: prior not resolved"]
+
+
+def test_verdict_after_the_gate_resolves():
+    rm = _with(GATE, REFUTED)
+    assert prior_states(rm)["a1"] == "refuted"
+    assert _prior_flags(rm) == []
+
+
+def test_last_verdict_wins():
+    rm = _with(GATE, REFUTED, "- L5 [2026-09-05 Fri] a1 prior resolved: confirmed. On reflection.\n")
+    assert prior_states(rm)["a1"] == "confirmed"
+
+
+def test_not_readable_maps_to_the_json_word():
+    rm = _with(GATE, "- L4 [2026-09-04 Thu] a1 prior resolved: not readable. Nothing to compare.\n")
+    assert prior_states(rm)["a1"] == "not_readable"
+    assert _prior_flags(rm) == []
+
+
+def test_new_gate_reopens_the_question():
+    rm = _with(GATE, REFUTED,
+               "- L5 [2026-09-05 Fri] a1 reverted to STRT: check failed. The tag vanished.\n",
+               "- L6 [2026-09-05 Fri] a1 gate result: passed. Again. Against the prior: no rebase this time. Choices not asked for: none.\n")
+    assert prior_states(rm)["a1"] == "unresolved"
+    assert _prior_flags(rm) == ["a1: prior not resolved"]
+
+
+def test_failed_gate_then_passed_gate_the_last_one_counts():
+    rm = _with("- L3 [2026-09-04 Thu] a1 gate result: failed. No tag. Against the prior: the rebase was needed. Choices not asked for: none.\n",
+               REFUTED,
+               "- L5 [2026-09-05 Fri] a1 gate result: passed. Tag cut. Against the prior: the rebase was needed. Choices not asked for: none.\n")
+    assert prior_states(rm)["a1"] == "unresolved"
+
+
+def test_verdict_with_another_word_does_not_resolve():
+    rm = _with(GATE, "- L4 [2026-09-04 Thu] a1 prior resolved: partly. Half of it.\n")
+    assert prior_states(rm)["a1"] == "unresolved"
+    assert _prior_flags(rm) == ["a1: prior not resolved"]
+
+
+def test_verdict_without_a_new_gate_counts():
+    rm = _with("- L3 [2026-09-04 Thu] a1 prior resolved: confirmed. Given later.\n")
+    assert prior_states(rm)["a1"] == "confirmed"
+    assert _prior_flags(rm) == []
+
+
+def test_multi_id_gate_marks_every_id():
+    rm = _with("- L3 [2026-09-04 Thu] a1 a2 gate result: passed. Both. Against the prior: a1: x; a2: y. Choices not asked for: none.\n",
+               "- L4 [2026-09-04 Thu] a1 prior resolved: confirmed. As said.\n")
+    s = prior_states(rm)
+    assert s["a1"] == "confirmed" and s["a2"] == "unresolved"
+
+
+def test_prior_flag_only_on_done_actions():
+    rm = _with("- L3 [2026-09-04 Thu] a1 a2 gate result: passed. Both. Against the prior: a1: x; a2: y. Choices not asked for: none.\n")
+    assert _prior_flags(rm) == ["a1: prior not resolved"]   # a2 is STRT
+
+
+def test_prior_flag_sits_after_check_never_seen_failing():
+    f = flags(_with(GATE))
+    assert f.index("a1: prior not resolved") == f.index("a1: check never seen failing") + 1
+
+
+def test_summary_counts_priors_of_done_actions():
+    zero = {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 0}
+    rm = parse_roadmap(ROADMAP)
+    assert summary(rm, violations(rm, None))["priors"] == zero
+    rm = _with(GATE)
+    assert summary(rm, violations(rm, None))["priors"] == {**zero, "unresolved": 1}
+    rm = _with(GATE, REFUTED)
+    assert summary(rm, violations(rm, None))["priors"] == {**zero, "refuted": 1}
+    # a2 is STRT: its unresolved prior is not counted
+    rm = _with("- L3 [2026-09-04 Thu] a1 a2 gate result: passed. Both. Against the prior: a1: x; a2: y. Choices not asked for: none.\n",
+               "- L4 [2026-09-04 Thu] a1 prior resolved: confirmed. As said.\n")
+    assert summary(rm, violations(rm, None))["priors"] == {**zero, "confirmed": 1}
+
+
+def test_action_set_done_after_a_pending_gate_that_carried_the_line_is_flagged():
+    # `orient` sets DONE with no gate entry of its own: the line of the earlier gate still stands
+    text = ROADMAP.replace("** STRT a2 land the new parser", "** DONE a2 land the new parser")
+    rm = parse_roadmap(text + "- L3 [2026-09-04 Thu] a2 gate result: pending. CI still running. Against the prior: nothing to read yet. Choices not asked for: none.\n")
+    assert prior_states(rm)["a2"] == "unresolved"
+    assert "a2: prior not resolved" in flags(rm)
+
+
+def test_action_set_done_with_no_gate_entry_is_not_flagged():
+    text = ROADMAP.replace("** STRT a2 land the new parser", "** DONE a2 land the new parser")
+    rm = parse_roadmap(text)
+    assert prior_states(rm)["a2"] is None
+    assert not any(f.startswith("a2: prior") for f in flags(rm))

@@ -650,3 +650,29 @@ def test_check_at_cli(tmp_path: Path, capsys, monkeypatch):
     assert capsys.readouterr().out.startswith("a7 at ")
     assert cli.main(["check", "a7", "--at", "nope"]) == 2
     assert "nope" in capsys.readouterr().err
+
+
+def test_status_json_carries_priors(tmp_path: Path, capsys, monkeypatch):
+    gate = "- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: the tag needed a rebase. Choices not asked for: none.\n"
+    make_repo(tmp_path, ROADMAP + gate)
+    monkeypatch.chdir(tmp_path)
+    rc = cli.main(["status", "--json", "--no-checks"])
+    d = json.loads(capsys.readouterr().out)
+    assert d["summary"]["priors"] == {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 1}
+    assert "a1: prior not resolved" in d["flags"]
+    assert next(a for a in d["actions"] if a["id"] == "a1")["prior"] == "unresolved"
+    assert rc == 0
+
+
+def test_status_table_prints_the_priors_line_and_append_resolves_it(tmp_path: Path, capsys, monkeypatch):
+    gate = "- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: the tag needed a rebase. Choices not asked for: none.\n"
+    make_repo(tmp_path, ROADMAP + gate)
+    monkeypatch.chdir(tmp_path)
+    cli.main(["status", "--no-checks"])
+    assert capsys.readouterr().out.rstrip().endswith("priors  confirmed 0  refuted 0  not readable 0  not resolved 1")
+    cli.main(["append", "a1 prior resolved: refuted. I expected no rebase."])
+    capsys.readouterr()
+    cli.main(["status", "--no-checks"])
+    out = capsys.readouterr().out
+    assert out.rstrip().endswith("priors  confirmed 0  refuted 1  not readable 0  not resolved 0")
+    assert "prior not resolved" not in out

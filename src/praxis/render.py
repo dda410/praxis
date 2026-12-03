@@ -1,7 +1,7 @@
 """Roadmap + results -> JSON document (spec schema, format 2) and a human table view."""
 from __future__ import annotations
 import re
-from .invariants import clause_met, flags, summary, uplinks
+from .invariants import clause_met, flags, prior_states, summary, uplinks
 from .links import Link, mentions
 from .model import CheckResult, LedgerEntry, Roadmap, Stamp
 from .phrases import entry_kind
@@ -32,7 +32,7 @@ def to_dict(roadmap: Roadmap, results: dict[str, CheckResult] | None,
             ledger_links: dict[str, list[Link]] | None = None, work: list[str] | None = None) -> dict:
     setpoint = [{"id": c.id, "text": c.text, "met_by": list(c.met_by), "met": clause_met(roadmap, c)}
                 for c in roadmap.clauses]
-    actions, reaches = [], uplinks(roadmap)
+    actions, reaches, priors = [], uplinks(roadmap), prior_states(roadmap)
     for a in roadmap.actions:
         actions.append({
             "id": a.id, "title": a.title, "state": a.state, "source": a.source,
@@ -43,6 +43,7 @@ def to_dict(roadmap: Roadmap, results: dict[str, CheckResult] | None,
             "reaches": reaches[a.id],
             "links": [{"kind": l.kind, "ref": l.ref, "field": l.field, "resolved": l.resolved}
                       for l in (links or {}).get(a.id, [])],
+            "prior": priors[a.id],
         })
     ledger = [{"id": e.id, **_stamp(e.stamp), "kind": entry_kind(e.text), "text": e.text} for e in roadmap.ledger]
     h = roadmap.header
@@ -92,6 +93,11 @@ def table_view(doc: dict, color: bool = False) -> str:
     lines.append("")
     lines.append(f"done {s['done']}  open {s['open']}  signal {s['signal']}  clauses {s['clauses_met']}/{s['clauses']}"
                  f"  violations {count(s['violations'])}  phantoms {count(s['phantoms'])}")
+    p = s.get("priors") or {}
+    if any(p.values()):   # only once a gate entry has carried `Against the prior:`
+        open_ = paint(str(p["unresolved"]), YELLOW if p["unresolved"] else None)
+        lines.append(f"priors  confirmed {p['confirmed']}  refuted {p['refuted']}"
+                     f"  not readable {p['not_readable']}  not resolved {open_}")
     return "\n".join(lines)
 
 

@@ -1,8 +1,8 @@
 """The fixed phrases the skill writes into the ledger, as a grammar the CLI can read.
 
 docs/praxis-spec.md, section 2. The content after a phrase is prose in the project's language;
-only the phrase, the ids it names, the check result it carries and the `Stepwise:` /
-`Check seen failing on:` markers are read here. An entry's kind (signer or machine) is
+only the phrase, the ids it names, the check result or the verdict on a prior it carries and the
+`Stepwise:` / `Check seen failing on:` / `Against the prior:` markers are read here. An entry's kind (signer or machine) is
 decided by the phrase alone, never by the content.
 """
 from __future__ import annotations
@@ -24,6 +24,9 @@ _CASE_RE = re.compile(r"^Case against the prior given:")
 _CLOSED_RE = re.compile(r"^Closed: setpoint met\.")
 _STEPWISE_RE = re.compile(r"\bStepwise: (?P<steps>.*?)\.?\s+Prior:")
 _SEEN_FAILING_RE = re.compile(r"\bCheck seen failing on:")
+_AGAINST_PRIOR_RE = re.compile(r"\bAgainst the prior:")
+VERDICT_WORDS = "confirmed|refuted|not readable"
+_PRIOR_RESOLVED_RE = re.compile(rf"^{_IDS} prior resolved: (?P<verdict>{VERDICT_WORDS})\b")
 
 MACHINE_KINDS = frozenset({"recontact", "revert", "gate", "chain_stop", "correction", "orient_inside",
                            "started_under"})   # a chain copies the authorization's intent and prior: no new word of the signer
@@ -37,6 +40,8 @@ class Phrase:
     seen_failing: bool = False
     stepwise: tuple[str, ...] | None = None
     under: str | None = None
+    verdict: str | None = None       # `prior resolved:` only: confirmed, refuted or not readable
+    against_prior: bool = False      # `gate result:` only: the entry carries `Against the prior:`
 
 
 def _ids(m: re.Match) -> tuple[str, ...]:
@@ -53,7 +58,10 @@ def parse_phrase(text: str) -> Phrase:
         kind = "started_under" if m.group("under") else "started"
         return Phrase(kind, _ids(m), stepwise=steps, under=m.group("under"))
     if m := _GATE_RE.match(t):
-        return Phrase("gate", _ids(m), m.group("result"), bool(_SEEN_FAILING_RE.search(t)))
+        return Phrase("gate", _ids(m), m.group("result"), bool(_SEEN_FAILING_RE.search(t)),
+                      against_prior=bool(_AGAINST_PRIOR_RE.search(t)))
+    if m := _PRIOR_RESOLVED_RE.match(t):
+        return Phrase("prior_resolved", _ids(m), verdict=m.group("verdict"))   # the signer's verdict: not a machine kind
     if m := _REVERT_RE.match(t):
         return Phrase("revert", _ids(m), m.group("result"))
     if m := _RECONTACT_RE.match(t):

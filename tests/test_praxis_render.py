@@ -31,8 +31,8 @@ def test_to_dict_matches_schema():
     assert c1 == {"id": "C1", "text": "tag vx.y.z on main.", "met_by": ["a1", "a7"], "met": False}
     a1 = d["actions"][0]
     assert set(a1) == {"id", "title", "state", "source", "evidence", "check", "done", "result", "violations",
-                       "clauses", "reaches", "links"}
-    assert a1["links"] == []
+                       "clauses", "reaches", "links", "prior"}
+    assert a1["links"] == [] and a1["prior"] is None
     assert a1["done"] == {"date": "2026-09-03", "time": "10:12", "session": "0a1b2c3d"}
     assert a1["clauses"] == ["C1"] and a1["result"] == "passed"
     a3 = d["actions"][2]
@@ -41,7 +41,8 @@ def test_to_dict_matches_schema():
                               "text": "Parser-first replaces benchmark-first; benchmark attempt archived. Evidence: 1234567, 2b3c4d5."}
     assert d["ledger"][1]["session"] == "0a1b2c3d" and d["ledger"][1]["time"] == "16:40" and d["ledger"][1]["id"] == "L2"
     assert d["summary"] == {"done": 1, "open": 5, "signal": 1, "clauses": 3, "clauses_met": 0,
-                            "violations": 0, "phantoms": 0}
+                            "violations": 0, "phantoms": 0,
+                            "priors": {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 0}}
     json.dumps(d)
 
 
@@ -325,3 +326,38 @@ def test_select_ledger_grep_case_insensitive_then_last():
     assert [e.id for e in kept] == ["L2"] and hidden == 1
     kept, _ = select_ledger(entries, grep="benchmark")
     assert [e.id for e in kept] == ["L1"]
+
+
+# --- the prior of an action in the document and in the table (docs/praxis-spec.md, section 3) ---
+
+GATE = "- L3 [2026-09-04 Thu] a1 gate result: passed. Tag cut. Against the prior: the tag needed a rebase. Choices not asked for: none.\n"
+PRIORS_LINE = "priors  confirmed 0  refuted 0  not readable 0  not resolved 1"
+
+
+def test_to_dict_actions_carry_prior_state():
+    d = _doc(ROADMAP + GATE)
+    assert d["actions"][0]["id"] == "a1" and d["actions"][0]["prior"] == "unresolved"
+    assert d["actions"][1]["prior"] is None
+    json.dumps(d)
+
+
+def test_table_view_prints_priors_line_only_when_nonzero():
+    assert not any(l.startswith("priors") for l in table_view(_doc()).splitlines())
+    assert table_view(_doc(ROADMAP + GATE)).splitlines()[-1] == PRIORS_LINE
+
+
+def test_table_view_priors_line_plain_when_stripped():
+    from praxis.render import strip_ansi
+    colored = table_view(_doc(ROADMAP + GATE), color=True)
+    assert strip_ansi(colored).splitlines()[-1] == PRIORS_LINE
+    assert colored.splitlines()[-1] != PRIORS_LINE   # the count not resolved is painted
+
+
+def test_existing_roadmap_gains_only_the_new_fields():
+    d = _doc()
+    assert all(a["prior"] is None for a in d["actions"])
+    assert not any("prior" in f for f in d["flags"])
+    assert table_view(d).rstrip().endswith("done 1  open 5  signal 1  clauses 0/3  violations 0  phantoms 0")
+    assert set(d["actions"][0]) == {"id", "title", "state", "source", "evidence", "check", "done", "result",
+                                    "violations", "clauses", "reaches", "links", "prior"}
+    assert set(d["summary"]) == {"done", "open", "signal", "clauses", "clauses_met", "violations", "phantoms", "priors"}

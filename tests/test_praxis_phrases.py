@@ -95,3 +95,33 @@ def test_started_under_is_machine():
     assert entry_kind("a3 started under L4: x. Prior: y.") == "machine"
     assert entry_kind("a3 started: x. Prior: y.") == "signer"
     assert parse_phrase("a3 started under L4: x").kind == "started_under"   # the kind logos can see is unchanged
+
+
+def test_prior_resolved_one_and_several_ids():
+    p = parse_phrase("a3 prior resolved: refuted. Simpler was not better.")
+    assert p.kind == "prior_resolved" and p.ids == ("a3",) and p.verdict == "refuted"
+    q = parse_phrase("a3 a4 prior resolved: not readable. The page was never served.")
+    assert q.ids == ("a3", "a4") and q.verdict == "not readable"
+    assert parse_phrase("a9 prior resolved: confirmed.").verdict == "confirmed"
+
+
+def test_prior_resolved_is_a_signer_entry():
+    assert entry_kind("a3 prior resolved: confirmed. As expected.") == "signer"
+    assert parse_phrase("a3 prior resolved: confirmed. As expected.").kind == "prior_resolved"
+
+
+def test_prior_resolved_with_another_word_is_not_a_resolution():
+    for t in ("a3 prior resolved: Confirmed.", "a3 prior resolved: partly.", "a3 prior resolved"):
+        p = parse_phrase(t)
+        assert p.kind == "other" and p.verdict is None
+
+
+def test_gate_result_carries_against_the_prior():
+    p = parse_phrase("a8 gate result: passed. Suite passed. Against the prior: the import was the slow part. Choices not asked for: none.")
+    assert p.kind == "gate" and p.against_prior is True
+    assert parse_phrase("a8 gate result: passed. Suite passed.").against_prior is False
+
+
+def test_against_the_prior_outside_a_gate_entry_is_not_read():
+    assert parse_phrase("Against the prior: nothing.").against_prior is False
+    assert parse_phrase("a3 started: x. Prior: y. Regulates against: z. Tacit: none.").against_prior is False

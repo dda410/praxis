@@ -29,7 +29,7 @@ Neither principle works alone. A map answerable to traces with nobody judging it
 In use, praxis stands on two pillars:
 
 - **A wide context tied to what can be checked.** The setpoint says what will be true. A `source` says where each action comes from. A `check` and its `evidence` say whether it happened. `praxis status` reads them all, so the picture you and the machine work from is anchored to causes and effects you can verify.
-- **Your judgment, written down and sharpened.** The prior, the case against it and the ledger turn a way of deciding that usually stays in your head into a trace you can read. Over time it shows where you were right and where the traces proved you wrong.
+- **Your judgment, written down and sharpened.** Before an action you write a prior: what you expect to find when it is done and are not sure of today, and why. After the gate the machine writes what it saw, and you say whether the prior held; `praxis status` counts how often it did. The prior, the case against it and the ledger turn a way of deciding that usually stays in your head into a trace you can read. Over time it shows where you were right and where the traces proved you wrong.
 
 ## How the loop runs
 
@@ -37,20 +37,20 @@ One file, `ROADMAP.org`, in the repository the work lives in.
 
 - A **setpoint**: a few clauses stating what will be true at close, each naming the trace that will exist when it is met, and the actions that meet it.
 - **Actions**, each with a **source** (the trace it starts from), a **check** (a shell command that reads committed objects or captured files and exits 0 only when the trace exists), and, once done, **evidence** and a stamped **done** line.
-- A **ledger**: append-only, stamped entries. Your prior before you start an action, the case against it, what you decided and on what evidence, what the machine saw when a check failed.
+- A **ledger**: append-only, stamped entries. Your prior before you start an action and your verdict on it once the action is done, the case against it, what you decided and on what evidence, what the machine saw when a check failed.
 
 Beside the file sits a folder, `traces/`, for evidence that would otherwise vanish or live somewhere else: a test log, a mail, a page as it answered on a given day. Checks read it. An action with no check stays a `SIGNAL`: with no trace to read, nothing can mark it done.
 
 The command `praxis status` parses the file, runs every check, and prints what the traces support. An action you believe done but whose check fails is reverted to started. An action whose check passes is marked done with its evidence. A clause nobody imposed, an action no clause needs, a done that rests on something undone: each is flagged. The map is never trusted over the world.
 
-The Claude Code skill drives the same loop as a conversation: `init` asks for your prior before it looks at anything and gives the case against it; `orient` re-contacts reality and corrects the map; `act` takes one action from your intent to its gate; `decide` records a decision; `contradict` attacks your current reading with traces; `checkpoint` prints the decisions that still bind; `close` refuses unless every clause is met.
+The Claude Code skill drives the same loop as a conversation: `init` asks for your prior on the whole roadmap before it looks at anything (how long it will take, which parts will be hardest, what it depends on, what you will have learned, which past work it resembles, whether it will close) and gives the case against it; `orient` re-contacts reality and corrects the map; `act` asks for your intent, your prior and what you take for granted, takes one action to its gate, and then asks you whether the prior held; `decide` records a decision; `contradict` attacks your current reading with traces; `checkpoint` prints the decisions that still bind; `close` refuses unless every clause is met, and then reads the prior of `init` against what happened.
 
 The ledger is also what the machine works from. Before it acts on an action it reads the entries that name it and takes them as decisions already made, much as it would take the settings of a session.
 
 Two ledger phrases change how `act` runs:
 
 - `Stepwise:` lists steps you named. The machine does one, shows it, and waits for your word before the next.
-- `Chained act authorized:` records, ahead of time, an intent and a prior for each of several actions. The chain then runs them in order by itself and stops at the first failed check, reverted action, new violation or trace that contradicts the map.
+- `Chained act authorized:` records, ahead of time, an intent, a prior and what you take for granted for each of several actions. The chain then runs them in order by itself and stops at the first failed check, reverted action, new violation or trace that contradicts the map.
 
 ## What praxis refuses to do
 
@@ -59,6 +59,7 @@ Two ledger phrases change how `act` runs:
 - Edit or reorder a ledger entry.
 - Author an action with no trace behind it.
 - Write how it would run an action before your own intent and prior are on record.
+- Say whether your prior held: that verdict is yours.
 
 These refusals are the point. They keep the one human node human.
 

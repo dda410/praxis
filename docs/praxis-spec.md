@@ -187,6 +187,7 @@ violations, and free to change without a version bump:
 | `a<n>: unclosable check (<command>)` | the check names a `traces/` path that does not exist yet |
 | `a<n>: done stamp has no session` | the `done` stamp carries no session |
 | `a<n>: check never seen failing` | a `DONE` action no `gate result:` or `reverted to STRT:` entry names with a result other than `passed`, and no gate result names with `Check seen failing on:`. Weak by design: it catches a check never exercised to failure, not one that fails for the wrong reason |
+| `a<n>: prior not resolved` | a `DONE` action whose last `gate result:` entry carrying `Against the prior:` is followed by no `prior resolved:` entry naming it. A verdict written before that gate entry does not count: a new gate reopens the question. An action no gate entry names with the phrase never carries it: one gated before the phrase existed, or one `orient` brought to `DONE` with no gate of `act` before. An action `orient` brings to `DONE` after a `pending` or failed gate that carried the line is flagged like any other |
 | `commits not in this repo: <sha> (<where>), …` | every commit-shaped token in `source`, `evidence` or ledger text that `git cat-file -e` cannot find here; `<where>` is `a<n> source`, `a<n> evidence` or `L<n>`; tokens after `sha256` are skipped, and so are the tokens listed in `#+NOT_COMMITS:` and the sessions of the file's own stamps (ledger and `done`). Permanent for a roadmap that cites another repository, which is the honest reading |
 | `work since L<n>: <k> files changed after its stamp (<names>)` | files `git status --porcelain` lists whose modification time is later than the last ledger entry's stamp; a date-only stamp counts as its end of day; silent outside a git repository |
 | `recontact: <line>` | one per output line of the `#+RECONTACT:` command when it exits non-zero |
@@ -243,16 +244,18 @@ has. The content after a phrase is prose in the project's language.
 
 a<n> started: <intent>. [Stepwise: <step>; <step>; …. ]Prior: <…>. Regulates against: <…>. Tacit: <…>.
 a<n> started under L<n>: <intent>. Prior: <…>. Regulates against: <…>. Tacit: <…>.
-<ids> gate result: <result>. <what was seen>[ Check seen failing on: <known-bad state>.][ Choices not asked for: <choice, where it shows>; … | none.]
+<ids> gate result: <result>. <what was seen>[ Check seen failing on: <known-bad state>.][ Against the prior: <what was seen that bears on it>.][ Choices not asked for: <choice, where it shows>; … | none.]
+<ids> prior resolved: confirmed | refuted | not readable. <the signer's words>
 <ids> reverted to STRT: check <result>. <reason>
 Recontact: <…>                 or   Recontact for <ids>: <…>
 Correction to L<n>: <…>
 Chain stopped under L<m> at a<N>: <reason>.
 Chained act authorized: <ids> …
 a<N> is stepwise: <step>; <step>; …
-Registered prior at init: <…>
+Registered prior at init: <…>[ Not answered: <voices>.]
 Case against the prior given: <…>. Signer: <kept | revised: "…">
 Closed: setpoint met. Evidence: <…>
+Roadmap prior resolved: <the signer's words>
 ```
 
 - A `started:` line names exactly one id. `gate result:` and `reverted to
@@ -276,10 +279,50 @@ Closed: setpoint met. Evidence: <…>
   `Met by:`, or a clause removed. The entry quotes the clause before and
   after the change, or says that it was removed and why. Clause text is
   never struck through; its history is in the ledger.
-- `Prior:` holds what the signer expects before the work: how they would
-  do it, and where they expect it to break. When the signer gives only
-  part of it, or none, the line says which part is missing; the entry is
+- The intent of a `started:` line is what this turn commits to. How the
+  action is done and why it is chosen now belong here when they matter
+  to the signer; nobody is asked to invent a constraint they do not
+  have. The purpose and the origin are not repeated: they are in the
+  clause and in `source`.
+- `Prior:` holds a prediction, not a procedure: what the signer expects
+  to find when the action is done and is not sure of today, and why.
+  `routine` is a full answer: nothing is in doubt. When the signer gives
+  none the line reads `Prior: not given, asked once.`; the entry is
   still valid.
+- `Tacit:` holds what the signer takes for granted will be true when the
+  action is done. `Tacit: none.` is the signer's answer that nothing is;
+  `Tacit: not given, asked once.` is a question left unanswered. The two
+  are kept apart.
+- `Against the prior:` is the machine's line in a gate result written in
+  `act`: what was seen that bears on the prior and on what was taken for
+  granted, as facts quoted from the traces, never the words confirmed or
+  refuted. It is present only when the action's `started:` line carries
+  a prior, `routine` included, and it comes before `Choices not asked
+  for:`. An entry that names several ids gives the facts id by id, and
+  writes `a<n>: no prior given` for an id whose `started:` line carries
+  none; the CLI flags that id with the others and the signer closes it
+  with `not readable`. The CLI reads the phrase wherever it stands in a
+  gate result, so the prose of a gate result never uses these words for
+  anything else.
+- `prior resolved:` is the signer's verdict on the prior of an action:
+  `confirmed`, `refuted` or `not readable`, then their words. The skill
+  asks for it once, when a gate brings the action to `DONE`, and writes
+  the entry only on the signer's word; the gate never waits for it. It
+  may come later through `decide`. A later verdict on the same action
+  says "supersedes the entry of <date>" and is the one that counts. For
+  a prior of `routine`, `confirmed` means nothing surprised. `Tacit:`
+  has no verdict of its own.
+- `Registered prior at init:` holds the signer's prior on the whole
+  roadmap, verbatim. `init` invites six voices in one question: how long
+  it will take, in calendar and in working time; which parts will be
+  hardest and where the signer trusts their own judgment least; who or
+  what it depends on; what they will have learned when it is delivered;
+  which work already done it resembles; whether it will close and what
+  would make them stop before. `Not answered:` names the voices left
+  without an answer.
+- `Roadmap prior resolved:` is the signer's reading of that prior
+  against what happened, written after `Closed:` on their word. The CLI
+  does not read it.
 - The entry that carries a check, when the check is written or rewritten,
   says which unwritten assumption must hold for the check passing to
   show its clause is met.
@@ -287,9 +330,46 @@ Closed: setpoint met. Evidence: <…>
   file. Beside findings and reversals it reports where `Prior:` and
   `Tacit:` were confirmed or refuted by `reverted to STRT:`, a `gate
   result:` other than `passed`, `Chain stopped` and `Correction to L<n>`.
-- The two questions (the prior, the unwritten assumption) are friction,
-  not a gate: the skill asks once, and an unanswered question is
-  recorded as unanswered in the entry while the loop goes on.
+  Where a `prior resolved:` entry exists it reports the signer's verdict
+  and gives none of its own; where none exists it reports what followed
+  and says the prior is not resolved. It also reports the counts of
+  action priors confirmed, refuted, not readable and not resolved, and
+  the priors of `routine` that were refuted.
+- Before the distillate, `close` prints what the traces say against the
+  prior of `init`, voice by voice and without a verdict: the dates of
+  `#+OPENED` and `#+CLOSED` and the days with a ledger entry; the
+  clauses with the most actions, reverts, corrections and refuted
+  priors; the `SIGNAL` actions that waited on someone and the arms of
+  the recontact; the findings and reversals in the ledger that the prior
+  did not say;
+  the dates and the number of actions of the roadmap it was said to
+  resemble, when that file can be read; that it closed, and whether a
+  stop condition the signer named came true. `checkpoint` prints the
+  same reading as of today, as a derived view. A prior of `init` that
+  has no voices is read for what it says.
+- The questions are friction, not a gate: the intent, the prior and what
+  is taken for granted in `act`; the unwritten assumption behind a
+  check; the verdict on a prior after the gate; the prior of the roadmap
+  in `init` and its reading in `close`. The skill asks each once. An
+  unanswered question of `act` or `init` is recorded as unanswered in
+  the entry; an unanswered verdict writes no entry. The loop goes on
+  either way.
+
+### Where the questions come from
+
+Two voices of the prior asked at `init` come from texts the practice
+did not write, named here because the texts were read:
+
+- "which work already done it resembles" is the outside-view question
+  of Philip Tetlock and Dan Gardner, *Superforecasting* (2015), third
+  of the "Ten Commandments for Aspiring Superforecasters": "How often
+  do things of this sort happen in situations of this sort?"
+- "(imagine this roadmap has failed or stalled: why?)" is the premortem
+  of Gary Klein, "Performing a Project Premortem", *Harvard Business
+  Review*, September 2007: assume the project has just failed, then
+  look for the plausible reasons.
+
+No other voice or question is attributed to an author.
 
 ### Entry kinds
 
@@ -299,7 +379,7 @@ its opening phrase and nothing else:
 | kind | entries whose text starts with |
 |---|---|
 | `machine` | `Recontact:`, `Recontact for`, `<ids> reverted to STRT:`, `<ids> gate result:`, `a<n> started under`, `Chain stopped under`, `Correction to L`, `Orient inside act` |
-| `signer` | everything else, including `started:` (it records the signer's intent and prior), `Chained act authorized:`, `Closed:`, and every `decide` entry. `started under` is a machine entry: inside a chain it copies the authorization's intent and prior, and the authorization stays the signer's |
+| `signer` | everything else, including `started:` (it records the signer's intent and prior), `<ids> prior resolved:`, `Roadmap prior resolved:`, `Chained act authorized:`, `Closed:`, and every `decide` entry. `started under` is a machine entry: inside a chain it copies the authorization's intent and prior, and the authorization stays the signer's |
 
 A phrase misspelled is an entry misclassified.
 
@@ -509,16 +589,18 @@ and is not resolved by the CLI.
        {"kind": "commit", "ref": "0123abc", "field": "source", "resolved": true},
        {"kind": "trace", "ref": "traces/a5-….log", "field": "evidence", "resolved": true},
        {"kind": "ledger", "ref": "L3", "field": "source", "resolved": true}
-     ]}
+     ],
+     "prior": "unresolved"}
   ],
   "ledger": [
     {"id": "L2", "date": "YYYY-MM-DD", "time": "HH:MM", "session": "0123abcd",
      "kind": "signer", "text": "…"}
   ],
   "recontact": null,
-  "flags": ["C3: no Met by", "a2: no up-link"],
+  "flags": ["C3: no Met by", "a2: no up-link", "a5: prior not resolved"],
   "summary": {"done": 1, "open": 2, "signal": 3, "clauses": 3, "clauses_met": 1,
-              "violations": 0, "phantoms": 0}
+              "violations": 0, "phantoms": 0,
+              "priors": {"confirmed": 0, "refuted": 0, "not_readable": 0, "unresolved": 1}}
 }
 ```
 
@@ -529,6 +611,14 @@ and is not resolved by the CLI.
 - `links` lists the down-links found in `source` and `evidence`
   (`commit`, `trace`, `ledger`), each with `resolved` true, false, or
   null when not checkable here.
+- `prior` is where the action's prior stands, read from the ledger and
+  never written: `unresolved` when the last `gate result:` entry
+  carrying `Against the prior:` has no `prior resolved:` entry after it
+  that names the action; otherwise the verdict of the last `prior
+  resolved:` entry naming it, `confirmed`, `refuted` or `not_readable`;
+  `null` when no entry of either kind names it. A verdict given for an
+  action with no such gate entry counts too. `summary.priors` counts the
+  four values over the `DONE` actions.
 - `ledger` is `null` with `--no-ledger`.
 - `recontact` is `null` when the header has no hook, otherwise
   `{"command": "…", "exit": 0, "lines": []}`.
@@ -550,7 +640,10 @@ a6   SIGNAL  ⛔  <title>
 flags:
   …
 done 1  open 2  signal 3  clauses 1/3  violations 0  phantoms 0
+priors  confirmed 0  refuted 0  not readable 0  not resolved 1
 ```
+
+The `priors` line is printed only when one of its counts is not zero.
 
 Glyphs: `✅` passed, `❌` failed, `⛔` unclosable, `⏳` pending, `∅`
 absent, `·` not run.
@@ -560,7 +653,8 @@ absent, `·` not run.
 `/praxis act a<n> a<n> …` with two or more ids is a chain: several
 turns of the loop without the signer present, allowed only by a
 `Chained act authorized:` entry that names those ids in that order, with
-an intent and a prior per action, any retry cap, and a turn cap. The
+an intent, a prior and what is taken for granted per action, any retry
+cap, and a turn cap. The
 entry alone never starts a chain; a sub-sequence of its ids is valid,
 which is how a stopped chain resumes.
 
@@ -571,12 +665,15 @@ how; the how lives outside praxis and the entry may point to it.
 
 A chain turn is an ordinary act turn with three substitutions: the offer
 is skipped, the entry has chosen; the started line reads `a<N> started
-under L<n>:` with the entry's intent and prior, taking nothing from the
-signer; a gate that must run elsewhere ends the chain. A retry is the
+under L<n>:` with the entry's intent, prior and tacit, taking nothing
+from the signer; a gate that must run elsewhere ends the chain. A retry is the
 agent working further inside the action and running the gate again,
 counted once per gate run. Each turn's gate result carries its `Choices
 not asked for:` list as in a single turn: with no signer present, the
-ledger is where they find it.
+ledger is where they find it. It carries `Against the prior:` as in a
+single turn too, and the verdict is not asked for: at the stop the
+skill lists once the priors left to resolve, which the flag `prior not
+resolved` also shows.
 
 Stops, a closed list; the chain ends at the first that holds:
 
@@ -595,7 +692,8 @@ Stops, a closed list; the chain ends at the first that holds:
 Every stop appends `Chain stopped under L<m> at a<N>: <reason>.` and
 prints the table. A chain never adds, strikes or reorders an action,
 never continues past a stop, never writes a decision, never touches a
-`SIGNAL`, and takes intent and prior from the entry alone.
+`SIGNAL`, never writes `prior resolved:`, and takes intent, prior and
+tacit from the entry alone.
 
 ## 5. Converting a format-1 file
 
